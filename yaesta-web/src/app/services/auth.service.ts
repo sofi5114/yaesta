@@ -18,8 +18,8 @@ export class AuthService {
     this.programarVencimiento();
   }
 
-  ingresar(correo: string, clave: string) {
-    return this.http.post<Respuesta<LoginResponse>>('/api/auth/login', {
+  ingresar(correo: string, clave: string, portal: 'CLIENTE' | 'NEGOCIO') {
+    return this.http.post<Respuesta<LoginResponse>>(portal === 'NEGOCIO' ? '/api/auth/negocios/login' : '/api/auth/login', {
       correo: correo.trim(), clave
     }).pipe(
       map(respuesta => respuesta.data),

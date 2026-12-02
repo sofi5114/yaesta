@@ -17,6 +17,7 @@ import pe.upn.yaesta.repository.*;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AlternativasService {
+  private final AgendaService agenda;
   private final TurnoRepository turnos;
   private final NegocioRepository negocios;
   private final ServicioRepository servicios;
@@ -70,7 +71,7 @@ public class AlternativasService {
 
   public List<Alternativa> buscar(Long usuarioId, Long turnoId, double lat, double lon) {
     var origen = propio(usuarioId, turnoId);
-    return negocios.findAll().stream()
+    return negocios.findByPublicadoTrueOrderByIdAsc().stream()
         .filter(n -> !n.getId().equals(origen.getNegocio().getId()) && vigente(n))
         .filter(n -> distancia(lat, lon, n.getLatitud(), n.getLongitud()) <= 10)
         .flatMap(
@@ -171,7 +172,7 @@ public class AlternativasService {
   }
 
   private boolean vigente(Negocio n) {
-    return n.isAceptaTurnos()
+    return n.getPublicado() && n.isAceptaTurnos() && agenda.colaEnHorario(n.getId(), PlusService.ahora().toLocalTime())
         && n.getLatitud() != null
         && n.getLongitud() != null
         && n.getDisponibilidadActualizada() != null

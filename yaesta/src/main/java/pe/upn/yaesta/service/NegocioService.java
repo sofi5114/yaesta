@@ -22,13 +22,21 @@ public class NegocioService {
     }
 
     public List<NegocioResumen> listar() {
-        return repositorio.findAll().stream()
+        return repositorio.findByPublicadoTrueOrderByIdAsc().stream()
             .map(NegocioResumen::de)
             .toList();
     }
 
     public NegocioResumen buscar(Long id) {
-        return NegocioResumen.de(buscarPorId(id));
+        Negocio n=buscarPorId(id);
+        if(!n.getPublicado()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Local fuera del catálogo");
+        return NegocioResumen.de(n);
+    }
+
+    public NegocioResumen buscarPorEnlace(String slug) {
+        return repositorio.findBySlugAndPublicadoTrue(slug)
+            .map(NegocioResumen::de)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Local no encontrado"));
     }
 
     public Negocio buscarPorId(Long id) {
@@ -61,7 +69,7 @@ public class NegocioService {
 public List<NegocioResumen> misNegocios(Long propietarioId) {
     return repositorio
         .findByPropietarioIdOrderByNombreAscIdAsc(propietarioId)
-        .stream()
+        .stream().filter(Negocio::getPublicado)
         .map(NegocioResumen::de)
         .toList();
 }

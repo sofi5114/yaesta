@@ -1,8 +1,14 @@
-<main class="acceso acceso-login">
+<main class="acceso acceso-login" [class.portal-propietario]="negocio">
   <a class="volver" routerLink="/">← Explorar negocios</a>
 
   <div class="auth-layout">
-    <aside class="auth-story" aria-label="Tu tiempo con YAESTÁ">
+    @if(negocio){
+    <aside class="presentacion-portal">
+      <img src="/images/locales/salon.jpg" alt="">
+      <div><p>YAESTÁ Negocios</p><h2>La atención de tu local, en un solo lugar.</h2>
+      <ul><li>Consulta las citas de cada sede.</li><li>Llama al siguiente cliente de la cola.</li><li>Actualiza tus servicios y horarios.</li></ul></div>
+    </aside>
+    }@else{<aside class="auth-story" aria-label="Tu tiempo con YAESTÁ">
       <div class="auth-story-texto">
         <p class="eyebrow">TU TIEMPO TAMBIÉN CUENTA</p>
         <h2>Tu día tiene mejores planes que esperar.</h2>
@@ -17,11 +23,11 @@
         ><span class="auth-ticket">◷ Tu turno avanza. Tú también.</span>
       </div>
       <p class="auth-firma">YAESTÁ <span>· a tu ritmo</span></p>
-    </aside>
+    </aside>}
     <section class="tarjeta">
-      <p class="etiqueta">TU TIEMPO TAMBIÉN CUENTA</p>
-      <h1>Qué bueno verte.</h1>
-      <p class="descripcion">Inicia sesión para sacar tu turno y seguir su avance.</p>
+      <p class="etiqueta">{{ negocio ? 'YAESTÁ NEGOCIOS' : 'YAESTÁ CLIENTES' }}</p>
+      <h1>{{ negocio ? 'Ingresa a tu portal' : 'Ingresar como cliente' }}</h1>
+      <p class="descripcion">{{ negocio ? 'Usa el correo con el que registraste tu negocio.' : 'Consulta tus citas, turnos y locales favoritos.' }}</p>
 
       <form #formulario="ngForm" (ngSubmit)="ingresar()">
         <label for="correo">Correo electrónico</label>
@@ -58,10 +64,10 @@
         </button>
       </form>
 
-      <p class="pie">Menos cola. Más tiempo para ti.</p>
+      
       <p class="pie">
         ¿Todavía no tienes cuenta?
-        <a routerLink="/registro">Crear cuenta</a>
+        <a [routerLink]="negocio ? '/registro-negocio' : '/registro'" [queryParams]="negocio || volver === '/' ? {} : {volver}">{{ negocio ? 'Registra tu negocio' : 'Crear cuenta de cliente' }}</a>
       </p>
     </section>
   </div>

@@ -28,24 +28,36 @@ export class PanelNegocio {
   readonly fotoCategoria = fotoCategoria;
   readonly auth = inject(AuthService);
   private plusApi = inject(PlusService);
-  minutosRestantes = 10;
-  motivoCancelacion = '';
+  private borradores = new Map<number, {motivo: string; minutos: number | null}>();
+  datosTurno(id: number) {
+    let datos = this.borradores.get(id);
+    if (!datos) {
+      datos = {motivo: '', minutos: 10};
+      this.borradores.set(id, datos);
+    }
+    return datos;
+  }
   cancelarDelNegocio(turno: Turno) {
-    if (!this.motivoCancelacion.trim()) {
+    if (!this.datosTurno(turno.id).motivo.trim()) {
       this.error.set('Indica el motivo para informar al cliente.');
       return;
     }
     this.ejecutar(
       this.plusApi.patch(`/api/negocios/${this.negocioId}/cola/turnos/${turno.id}/cancelacion`, {
-        motivo: this.motivoCancelacion,
+        motivo: this.datosTurno(turno.id).motivo.trim(),
       }),
       'Turno cancelado con motivo registrado.',
     );
   }
   actualizarDemora(turno: Turno) {
+    const minutos = this.datosTurno(turno.id).minutos;
+    if (minutos === null || !Number.isInteger(minutos) || minutos < 1 || minutos > 240) {
+      this.error.set('Indica un tiempo entre 1 y 240 minutos.');
+      return;
+    }
     this.ejecutar(
       this.plusApi.patch(`/api/negocios/${this.negocioId}/cola/turnos/${turno.id}/demora`, {
-        minutosRestantes: this.minutosRestantes,
+        minutosRestantes: minutos,
       }),
       'Espera actualizada para los clientes de la cola.',
     );

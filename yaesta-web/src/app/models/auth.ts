@@ -12,6 +12,8 @@ export interface LoginResponse {
 }
 
 export interface RegistroRequest {
+  rol?: Usuario["rol"];
+  codigo?: string;
   nombre: string;
   correo: string;
   clave: string;

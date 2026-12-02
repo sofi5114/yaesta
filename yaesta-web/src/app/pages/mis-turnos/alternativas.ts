@@ -1,6 +1,8 @@
 import { Component, Input, Output, EventEmitter, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { NegocioService } from '../../services/negocio.service';
+import { Negocio } from '../../models/negocio';
 import { PlusService, Alternativa } from '../../services/plus.service';
 @Component({
   selector: 'app-alternativas',
@@ -13,20 +15,16 @@ import { PlusService, Alternativa } from '../../services/plus.service';
         conserva tu turno.
       </p>
       <button [disabled]="ocupado()" (click)="ubicar()">Buscar cerca de mí</button>
-      <details>
-        <summary>Elegir ubicación manualmente</summary>
-        <label
-          >Latitud<input type="number" step="any" [(ngModel)]="latitud" min="-90" max="90" /></label
-        ><label
-          >Longitud<input
-            type="number"
-            step="any"
-            [(ngModel)]="longitud"
-            min="-180"
-            max="180" /></label
-        ><button [disabled]="ocupado() || latitud === null || longitud === null" (click)="buscar()">
-          Buscar aquí
-        </button>
+      <details (toggle)="$any($event.target).open && cargarLugares()">
+        <summary>Buscar cerca de una sede o distrito</summary>
+        <label>Punto de referencia
+          <select [disabled]="ocupado()" [(ngModel)]="referencia" (ngModelChange)="limpiarOpciones()">
+            <option [ngValue]="null">Elige una ubicación</option>
+            @for(n of lugares();track n.id){<option [ngValue]="n">{{n.distrito}} · {{n.nombre}} · {{n.direccion}}</option>}
+          </select>
+        </label>
+        <button [disabled]="ocupado() || !referencia" (click)="buscarReferencia()">Buscar cerca de este lugar</button>
+        @if(lugaresListos && !lugares().length){<p>No hay sedes con ubicación registrada.</p>}
       </details>
       @if (error()) {
         <p role="alert">{{ error() }}</p>
@@ -50,7 +48,7 @@ import { PlusService, Alternativa } from '../../services/plus.service';
           }
           @if (elegida()?.servicioId === a.servicioId) {
             <p>
-              Confirma el tiempo que necesitas para llegar: el negocio no te llamará antes de que
+              Cambiarás de {{sedeActual}} a {{a.negocio}} para {{a.servicio}}. Confirma el tiempo que necesitas para llegar: el negocio no te llamará antes de que
               termine ese plazo. Después se aplica su cola y tolerancia. Al confirmar se cancelará
               tu turno actual. Precio aceptado: {{ a.precioFinal | currency: 'PEN' : 'S/ ' }}.
             </p>
@@ -119,6 +117,27 @@ import { PlusService, Alternativa } from '../../services/plus.service';
 })
 export class Alternativas {
   @Input({ required: true }) turnoId!: number;
+  @Input() sedeActual = '';
+  private negocios = inject(NegocioService);
+  lugares=signal<Negocio[]>([]);
+  lugaresListos=false;
+  private cargandoLugares=false;
+  referencia: Negocio|null=null;
+  cargarLugares(){
+    if(this.lugaresListos || this.cargandoLugares)return;
+    this.cargandoLugares=true;
+    this.negocios.listar().subscribe({
+      next:lista=>{this.lugares.set(lista.filter(n=>n.latitud!=null && n.longitud!=null)
+        .sort((a,b)=>a.distrito.localeCompare(b.distrito)||a.nombre.localeCompare(b.nombre)));
+        this.lugaresListos=true;this.cargandoLugares=false;},
+      error:()=>{this.cargandoLugares=false;this.error.set('No pudimos cargar los lugares de referencia.');}
+    });
+  }
+  limpiarOpciones(){this.opciones.set([]);this.elegida.set(null);this.buscado.set(false);}
+  buscarReferencia(){
+    if(!this.referencia)return;
+    this.latitud=this.referencia.latitud??null;this.longitud=this.referencia.longitud??null;this.buscar();
+  }
   @Output() cambiado = new EventEmitter<void>();
   private api = inject(PlusService);
   readonly opciones = signal<Alternativa[]>([]);
@@ -134,20 +153,23 @@ export class Alternativas {
       this.error.set('Selecciona una ubicación manualmente.');
       return;
     }
+    this.ocupado.set(true); this.limpiarOpciones();
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        this.ocupado.set(false); this.referencia=null;
         this.latitud = p.coords.latitude;
         this.longitud = p.coords.longitude;
         this.buscar();
       },
-      () => this.error.set('No pudimos acceder a tu ubicación. Puedes introducirla manualmente.'),
+      () => {this.ocupado.set(false);this.error.set('Puedes elegir un punto de referencia por distrito.');},
+      {timeout:10000},
     );
   }
   buscar() {
     if (this.latitud === null || this.longitud === null || this.ocupado()) return;
     this.ocupado.set(true);
     this.error.set('');
-    this.elegida.set(null);
+    this.limpiarOpciones();
     this.api
       .get<Alternativa[]>(
         `/api/turnos/${this.turnoId}/alternativas?latitud=${this.latitud}&longitud=${this.longitud}`,

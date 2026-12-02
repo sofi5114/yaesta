@@ -15,10 +15,10 @@
       <h2>{{ usuario.nombre }}</h2>
       <p class="descripcion">{{ usuario.correo }}</p>
       <p class="descripcion">Cuenta de {{ usuario.rol === 'NEGOCIO' ? 'negocio' : 'cliente' }}</p>
-      @if (usuario.rol === 'CLIENTE' && !cargando() && !error()) {
+      @if (usuario.rol === 'CLIENTE' && perfilCargado()) {
         <form (ngSubmit)="guardar()">
           <label class="preferencia">
-            <input type="checkbox" name="recordatorios" [(ngModel)]="aceptaRecordatorios" />
+            <input type="checkbox" name="recordatorios" [disabled]="guardando()" [(ngModel)]="aceptaRecordatorios" />
             <span>Recibir recordatorios por correo para mis próximas visitas.</span>
           </label>
           <p class="descripcion">
@@ -28,6 +28,7 @@
           <button type="submit" [disabled]="guardando()">
             {{ guardando() ? 'Guardando…' : 'Guardar preferencia' }}
           </button>
+          @if(error()){<button type="button" (click)="guardar()" [disabled]="guardando()">Reintentar</button>}
         </form>
       }
     }

@@ -24,11 +24,13 @@ public class AuthService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final VerificacionCorreo verificacion;
 
     public AuthService(
             UsuarioRepository usuarios,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService, VerificacionCorreo verificacion) {
+        this.verificacion = verificacion;
 
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
@@ -48,22 +50,26 @@ public class AuthService {
             );
         }
 
+        if (!verificacion.comprobar(correo, request.codigo()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Código incorrecto o vencido. Solicita otro si es necesario.");
         Usuario usuario = new Usuario(
             request.nombre().trim(),
             correo,
             passwordEncoder.encode(request.clave()),
-            Rol.CLIENTE
+            request.rol() == null ? Rol.CLIENTE : request.rol()
         );
 
         usuario.cambiarRecordatorios(
             request.aceptaRecordatorios()
         );
 
-        return UsuarioResumen.de(usuarios.save(usuario));
+        var guardado=usuarios.saveAndFlush(usuario);
+        verificacion.marcarVerificado(guardado.getId());
+        return UsuarioResumen.de(guardado);
     }
 
     @Transactional(readOnly = true)
-    public LoginResponse ingresar(LoginRequest request) {
+    public LoginResponse ingresar(LoginRequest request, Rol portal) {
         validarLongitudClave(request.clave());
 
         String correo = normalizarCorreo(request.correo());
@@ -80,6 +86,10 @@ public class AuthService {
             throw credencialesInvalidas();
         }
 
+        if (usuario.getRol() != portal) {
+            String destino = usuario.getRol() == Rol.NEGOCIO ? "Portal de negocios" : "Clientes";
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta cuenta debe ingresar desde "+destino+".");
+        }
         return new LoginResponse(
             jwtService.generar(usuario),
             UsuarioResumen.de(usuario)

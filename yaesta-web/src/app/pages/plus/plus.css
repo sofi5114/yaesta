@@ -108,3 +108,12 @@ a:focus-visible {
   outline: 3px solid #eaa22b;
   outline-offset: 3px;
 }
+
+.modos {display:flex; flex-wrap:wrap; gap:.5rem; margin-block:1rem;}
+.modos button[aria-pressed="false"] {background:#eef4f0; color:#244c40;}
+.opciones {border:0; padding:0; margin:1rem 0; min-width:0;}
+.opciones legend {font-weight:700;}
+.opciones label {display:flex; align-items:center; gap:.75rem; padding:.8rem; border:1px solid #b7c9c0; border-radius:12px; cursor:pointer;}
+.opciones label:has(:checked) {background:#e7f2ec; border-color:#285443;}
+.opciones input {width:auto; margin:0;}
+.opciones small {display:block; margin-top:.25rem;}

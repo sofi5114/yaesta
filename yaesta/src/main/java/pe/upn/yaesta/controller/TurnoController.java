@@ -58,6 +58,11 @@ public class TurnoController {
     return Jsend.success(servicio.misTurnos(clienteId, pagina, tamano));
   }
 
+  @GetMapping("/turnos/activos")
+  public Jsend<java.util.List<TurnoResumen>> activos(@AuthenticationPrincipal Long clienteId) {
+    return Jsend.success(servicio.activos(clienteId));
+  }
+
   @GetMapping("/turnos/{turnoId}")
   public Jsend<TurnoResumen> miTurno(
       @AuthenticationPrincipal Long clienteId, @PathVariable Long turnoId) {

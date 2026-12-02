@@ -129,3 +129,11 @@ a:focus-visible {
     padding: 28px;
   }
 }
+
+.portal-propietario .presentacion-portal{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;display:grid;align-content:end;min-height:430px;color:white;background:#334a40}
+.presentacion-portal img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.presentacion-portal::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#182a2520,#172e26f5)}
+.presentacion-portal div{padding:clamp(24px,4vw,50px)}.presentacion-portal h2{color:white;font-size:clamp(26px,3vw,40px);line-height:1.1;margin:.5em 0}.presentacion-portal li{margin:.5em 0}
+@media(max-width:720px){.portal-propietario .presentacion-portal{min-height:145px}.presentacion-portal ul{display:none}.presentacion-portal div{padding:16px}}
+main.portal-propietario{width:min(1160px,100%);margin-inline:auto}
+main.portal-propietario .presentacion-portal h2,main.portal-propietario .presentacion-portal p{color:#fff}

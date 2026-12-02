@@ -38,3 +38,5 @@ small {
 .pie a {
   color: #99513a;
 }
+
+.alta-negocio fieldset{display:grid;gap:6px;border:1px solid #dfd4c6;border-radius:14px;padding:16px;min-width:0}.alta-negocio legend,.paso{color:#83513a;font-weight:700}.alta-negocio select{width:100%;padding:13px;border:1px solid #d9cebf;border-radius:10px;background:white;font:inherit}.alta-negocio button.secundario{margin:0;background:transparent;color:#845039;padding:8px;text-align:left}

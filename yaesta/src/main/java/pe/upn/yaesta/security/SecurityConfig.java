@@ -47,16 +47,22 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             rutas ->
                 rutas
-                    .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login")
+                    .requestMatchers(HttpMethod.POST, "/api/negocios/registro", "/api/auth/registro", "/api/auth/codigo", "/api/auth/login", "/api/auth/negocios/login")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET,"/api/agenda/*/horario","/api/agenda/*/productos").permitAll()
+                    .requestMatchers("/api/agenda/*/gestion/**").hasRole("NEGOCIO")
+                    .requestMatchers("/api/agenda/**").hasRole("CLIENTE")
                     .requestMatchers("/error")
                     .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/negocios/propios")
+                    .requestMatchers(HttpMethod.POST, "/api/negocios").hasRole("NEGOCIO")
+                    .requestMatchers(HttpMethod.PUT, "/api/negocios/*").hasRole("NEGOCIO")
+                    .requestMatchers(HttpMethod.GET, "/api/negocios/propios", "/api/negocios/vista-previa-url")
                     .hasRole("NEGOCIO")
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/negocios",
                         "/api/negocios/*",
+                        "/api/negocios/por-enlace/*",
                         "/api/negocios/*/servicios",
                         "/api/negocios/*/servicios/*")
                     .permitAll()
@@ -90,6 +96,7 @@ public class SecurityConfig {
                         "/api/plus/intercambios",
                         "/api/plus/intercambios/**")
                     .hasRole("CLIENTE")
+                    .requestMatchers(HttpMethod.GET, "/api/plus/negocios/*/publicaciones").permitAll()
                     .requestMatchers("/api/plus/**")
                     .hasAnyRole("CLIENTE", "NEGOCIO")
                     .anyRequest()

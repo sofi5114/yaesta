@@ -1,3 +1,7 @@
+import { computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { tareasSede } from '../../shared/tareas-sede';
+import { AgendaLocal } from '../../shared/agenda-local';
 import { fotoCategoria } from '../../shared/categorias-visuales';
 import { VistaCabecera } from '../../shared/vista-cabecera';
 import { Component, inject, signal } from '@angular/core';
@@ -14,7 +18,7 @@ import { Pagina, Servicio } from '../../models/servicio';
 
 @Component({
   selector: 'app-servicios-negocio',
-  imports: [VistaCabecera, FormsModule, CurrencyPipe, RouterLink],
+  imports: [AgendaLocal, VistaCabecera, FormsModule, CurrencyPipe, RouterLink],
   templateUrl: './servicios-negocio.html',
   styleUrl: './servicios-negocio.css',
 })
@@ -24,6 +28,11 @@ export class ServiciosNegocio {
   private readonly negocios = inject(NegocioService);
   private readonly cola = inject(ColaService);
   private readonly servicio = inject(ServicioService);
+  readonly tareas = tareasSede;
+  private readonly parametros = toSignal(this.ruta.queryParamMap, {initialValue: this.ruta.snapshot.queryParamMap});
+  private readonly fragmento = toSignal(this.ruta.fragment, {initialValue: this.ruta.snapshot.fragment});
+  readonly tarea = computed(() => this.tareas.find(t => t.id === this.parametros().get('seccion'))?.id
+    ?? (this.fragmento() === 'agenda' ? 'horarios' : 'servicios'));
   readonly id = Number(this.ruta.snapshot.paramMap.get('id'));
   readonly negocio = signal<Negocio | null>(null);
   readonly resultado = signal<Pagina<Servicio> | null>(null);

@@ -1,0 +1,33 @@
+.portal{display:grid;grid-template-columns:minmax(185px,235px) minmax(0,1fr);align-items:start;gap:24px;max-width:1280px;margin:auto;padding:32px 18px;color:#173d36}
+.portal *{box-sizing:border-box}.principal,aside,nav,label{min-width:0}
+aside,.panel,.indicadores article{border:1px solid #dfded8;border-radius:16px;padding:20px;background:#fff}
+aside{background:#edf3ef}aside label,small{display:block}small{color:#53645f}aside select{width:100%;min-width:0;max-width:100%;margin:6px 0}nav{display:grid;gap:6px;margin-top:20px}
+.portal nav a,.portal aside a{color:#254f46;text-decoration:none}.portal nav a,nav strong{padding:9px;border-radius:8px}nav strong{background:#d5e5dd}
+header,.barra,.periodos,.linea,.extremos,form{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.portal h1{font-size:clamp(26px,3vw,44px);margin:4px 0}.portal h2{font-size:20px;margin:0 0 12px}aside h2{margin:18px 0!important}
+.portal a.boton.previa{display:inline-flex;color:#fff;background:#19594a;padding:11px 16px;border-radius:24px;text-decoration:none}
+.barra{margin:25px 0 12px}.barra h2{margin:0}.periodos{gap:3px;background:white;padding:3px;border-radius:24px;border:1px solid #d5dbd5}
+.portal .periodos button{background:transparent;color:#284e43;border:0;padding:6px 12px;min-height:32px;margin:0;border-radius:20px}
+.portal .periodos button[aria-pressed=true]{background:#194e41;color:white}
+.indicadores,.columnas{display:grid;gap:12px}.indicadores{grid-template-columns:repeat(4,minmax(0,1fr))}.indicadores article{border-top:3px solid #427461}.indicadores b{font-size:32px;display:block}.columnas{grid-template-columns:1.25fr 1fr}.panel{margin:14px 0;min-width:0}
+.linea,.opinion{border-bottom:1px solid #e8e9e4;padding:9px 0}.opinion p{margin:4px 0}.opinion b{color:#88501d}
+.grafico{height:132px;display:flex;align-items:stretch;gap:3px;border-bottom:1px solid #bccbc4;background:repeating-linear-gradient(to top,transparent 0 32px,#eaf0ec 32px 33px)}
+.grafico{overflow-x:auto}.grafico button{background:transparent;border:0;padding:0;margin:0;border-radius:0;min-width:26px;flex:1;display:flex;align-items:flex-end;justify-content:center}.grafico i{width:100%;max-width:52px;background:#31755e;border-radius:4px 4px 0 0}.extremos{margin-top:5px}
+.lista,.tabla{overflow:auto;max-height:360px}.tabla table{width:100%;border-collapse:collapse}.tabla th,.tabla td{text-align:left;padding:10px;border-bottom:1px solid #e5e8e3}.tabla th{background:#edf3ef;position:sticky;top:0}.estado{background:#f4ece1;padding:4px 8px;border-radius:12px}.atendida{background:#e1efe6}
+@media(max-width:820px){.portal{grid-template-columns:1fr}.portal nav{grid-template-columns:repeat(2,minmax(0,1fr))}.columnas{grid-template-columns:1fr}.panel{margin:8px 0}}
+@media(max-width:550px){.indicadores{grid-template-columns:1fr 1fr}.portal{padding:14px 10px}.panel{padding:14px}}
+
+@media (max-width: 700px) {
+  .tabla { overflow: visible; max-height: none; }
+  .tabla table, .tabla tbody { display: block; width: 100%; }
+  .tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla tr { display: block; padding: 12px; margin-block: 12px; border: 1px solid #cbdad3; border-radius: 14px; }
+  .tabla td { display: block; padding: 5px 0; border: 0; overflow-wrap: anywhere; }
+  .tabla td[data-label]::before { content: attr(data-label) ' · '; color: #475e55; }
+  .tabla td small { display: block; }
+  .tabla button { display: block; min-height: 44px; width: 100%; margin-top: 8px; }
+  .tabla form, .tabla form label { display: grid; gap: 6px; width: 100%; min-width: 0; }
+  .tabla input, .tabla select { width: 100%; max-width: 100%; box-sizing: border-box; }
+}
+
+.grafico button:focus-visible,.grafico button[aria-pressed=true]{outline:2px solid #174d3d;outline-offset:-2px;background:#dfede5}

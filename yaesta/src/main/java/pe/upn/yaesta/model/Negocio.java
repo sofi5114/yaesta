@@ -70,6 +70,28 @@ public class Negocio {
     cuposDerivacion = getCuposDerivacion() - 1;
   }
 
+  @Column(length = 450, insertable = false, updatable = false)
+  private String slug;
+  public String getSlug() { return slug; }
+
+  @org.hibernate.annotations.ColumnDefault("1")
+  @Column(name = "capacidad_simultanea", nullable = false)
+  private int capacidadSimultanea = 1;
+  public int getCapacidadSimultanea() { return capacidadSimultanea; }
+
+  private String direccion;
+  public String getDireccion() { return direccion; }
+  private String contacto;
+  public String getContacto() { return contacto; }
+  private String foto;
+  public String getFoto() { return foto; }
+  private Long matrizId;
+  public Long getMatrizId() { return matrizId; }
+  @org.hibernate.annotations.ColumnDefault("1")
+  @Column(nullable = false)
+  private boolean publicado = true;
+  public boolean getPublicado() { return publicado; }
+
   protected Negocio() {}
 
   public Long getId() {

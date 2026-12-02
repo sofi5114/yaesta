@@ -297,3 +297,8 @@ a:focus-visible {
   font-size: 13px;
   line-height: 1.6;
 }
+
+.acciones-ficha { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.acciones-ficha button { flex: 1 1 10rem; padding: .75rem; border: 1px solid #28594c; border-radius: .7rem; background: white; color: #214b40; font: inherit; cursor: pointer; }
+.seccion-cola { margin-block: 1rem; padding: 1rem; border: 1px solid #d1ddd7; border-radius: 1rem; }
+.boton-turno { color: white; }

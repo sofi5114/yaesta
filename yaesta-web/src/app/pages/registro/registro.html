@@ -1,8 +1,16 @@
-<main class="acceso acceso-registro">
+<main class="acceso acceso-registro" [class.alta-negocio]="negocio">
   <a class="volver" routerLink="/">← Explorar negocios</a>
 
+  @if(negocio && !creado()){<header class="registro-portada"><p>YAESTÁ Negocios · Trujillo</p>
+      <h2>Abre tu agenda a nuevos clientes.</h2><p>Gestiona citas y turnos de todas tus sedes desde un solo lugar.</p>
+      <div class="agenda-muestra" aria-hidden="true">
+        <div class="agenda-marca">YAESTÁ <span>Agenda de hoy</span></div>
+        <div><time>09:00</time><i></i>Consulta veterinaria</div>
+        <div><time>10:30</time><i></i>Corte de cabello</div>
+        <div><time>12:00</time><i></i>Manicure</div>
+      </div></header>}
   <div class="auth-layout">
-    <aside class="auth-story" aria-label="Tu tiempo con YAESTÁ">
+    @if(!negocio){<aside class="auth-story" aria-label="Tu tiempo con YAESTÁ">
       <div class="auth-story-texto">
         <p class="eyebrow">TU TIEMPO TAMBIÉN CUENTA</p>
         <h2>Haz espacio para tu día.</h2>
@@ -17,19 +25,47 @@
         ><span class="auth-ticket">◷ Tu turno avanza. Tú también.</span>
       </div>
       <p class="auth-firma">YAESTÁ <span>· a tu ritmo</span></p>
-    </aside>
+    </aside>}
     <section class="tarjeta">
       @if (creado()) {
         <h1>Tu cuenta está lista.</h1>
-        <p class="descripcion" role="status">Ya puedes iniciar sesión y sacar tu primer turno.</p>
+        <p class="descripcion" role="status">{{negocio ? 'Tu negocio ya está registrado. Inicia sesión para administrar tus sedes.' : (error() || 'Abriendo tu sesión…')}}</p>
 
-        <a class="boton" routerLink="/login">Iniciar sesión →</a>
+        @if(negocio || error()){<a class="boton" [routerLink]="negocio ? '/portal-negocios' : '/login'" [queryParams]="negocio || volver === '/' ? {} : {volver}">Iniciar sesión →</a>}
       } @else {
-        <p class="etiqueta">MENOS COLA, MÁS TIEMPO</p>
-        <h1>Crea tu cuenta.</h1>
-        <p class="descripcion">Encuentra negocios en Trujillo y sigue tus turnos.</p>
-
+        @if(negocio){<p class="paso">YAESTÁ Negocios · Paso {{paso}} de 2</p>}
+        <h1>{{negocio ? (paso===1 ? 'Registra tu local' : 'Datos del propietario') : 'Crea tu cuenta'}}</h1>
+        @if(negocio && paso===1){
+          <p><strong>Puedes comenzar solo con tu sede principal.</strong> Agrega sucursales de Trujillo ahora o después desde tu cuenta.</p>
+          <form #localForm="ngForm" (ngSubmit)="localForm.valid && (paso=2)">
+            <label for="nombreLocal">Nombre del negocio</label>
+            <input id="nombreLocal" name="nombreLocal" [(ngModel)]="nombreLocal" required maxlength="100" pattern=".*\S.*">
+            <label for="categoria">Tipo de negocio</label>
+            <select id="categoria" name="categoria" [(ngModel)]="categoria" required><option value="">Selecciona una categoría</option>
+              @for(c of categorias;track c){<option>{{c}}</option>}</select>
+            @if(localForm.submitted && !nombreLocal.trim()){<p>Falta el nombre del negocio.</p>}
+            @if(localForm.submitted && !categoria){<p>Elige el tipo de negocio.</p>}
+            @for(s of sedes;track s;let i=$index){
+              <fieldset><legend>{{i===0 ? 'Sede principal' : 'Sucursal '+i}}</legend>
+                <label [for]="'d'+i">Distrito</label><select [id]="'d'+i" [name]="'d'+i" #distritoCampo="ngModel" [attr.aria-describedby]="distritoCampo.invalid && (localForm.submitted || distritoCampo.touched) ? 'errord'+i : null" [attr.aria-invalid]="distritoCampo.invalid && (localForm.submitted || distritoCampo.touched) ? true : null" [(ngModel)]="s.distrito" required>
+                <option value="">Selecciona el distrito</option>@for(d of distritos();track d){<option>{{d}}</option>}</select>
+                @if(distritoCampo.invalid && (localForm.submitted || distritoCampo.touched)){<small class="error" [id]="'errord'+i">Selecciona el distrito.</small>}
+                <label [for]="'a'+i">Dirección del local</label><input [id]="'a'+i" [name]="'a'+i" #direccionCampo="ngModel" [attr.aria-describedby]="direccionCampo.invalid && (localForm.submitted || direccionCampo.touched) ? 'errora'+i : null" [attr.aria-invalid]="direccionCampo.invalid && (localForm.submitted || direccionCampo.touched) ? true : null" [(ngModel)]="s.direccion" required pattern=".*\S.*" maxlength="200">
+                @if(direccionCampo.invalid && (localForm.submitted || direccionCampo.touched)){<small class="error" [id]="'errora'+i">Escribe la dirección del local.</small>}
+                <label [for]="'t'+i">Teléfono del local</label><input [id]="'t'+i" [name]="'t'+i" #telefonoCampo="ngModel" [attr.aria-invalid]="telefonoCampo.invalid && (localForm.submitted || telefonoCampo.touched) ? true : null" [(ngModel)]="s.telefono" telefonoLocal type="tel" inputmode="numeric" required [pattern]="patronTelefono" placeholder="987654321" [attr.aria-describedby]="'ayudaTel'+i + (telefonoCampo.invalid && (localForm.submitted || telefonoCampo.touched) ? ' errort'+i : '')">
+                <small [id]="'ayudaTel'+i">Perú (+51) · Celular de 9 dígitos que empiece en 9, o fijo de Trujillo con 44 y 6 dígitos más.</small>
+                @if(telefonoCampo.invalid && (localForm.submitted || telefonoCampo.touched)){<small class="error" [id]="'errort'+i">{{s.telefono ? 'Completa el teléfono con el formato indicado.' : 'Falta el teléfono del local.'}}</small>}
+                @if(i>0){<button type="button" class="secundario" (click)="sedes.splice(i,1)">Quitar sucursal</button>}
+              </fieldset>
+            }
+            <button type="button" class="secundario" (click)="agregarSede()">+ Agregar sucursal</button>
+            @if(error()){<p role="alert">{{error()}}</p>}
+            @if(localForm.submitted && localForm.invalid){<p role="alert">Revisa los campos indicados antes de continuar.</p>}
+            <button>Continuar</button>
+          </form>
+        }@else{
         <form #formulario="ngForm" (ngSubmit)="registrar()">
+          @if(negocio){<button type="button" class="secundario" (click)="paso=1">← Editar datos del local</button>}
           <label for="nombre">Nombre</label>
           <input
             id="nombre"
@@ -38,9 +74,10 @@
             autocomplete="name"
             [(ngModel)]="datos.nombre"
             required
-            maxlength="100"
+            [attr.maxlength]="negocio ? 50 : 100"
           />
 
+          @if(negocio){<label for="apellido">Apellido</label><input name="apellido" id="apellido" [(ngModel)]="apellido" required maxlength="49" autocomplete="family-name" pattern=".*\S.*">}
           <label for="correo">Correo electrónico</label>
           <input
             id="correo"
@@ -50,6 +87,7 @@
             [(ngModel)]="datos.correo"
             required
             email
+            #emailCampo="ngModel" pattern="[^@\s]+@[^@\s]+[.][^@\s.]+"
             maxlength="120"
           />
 
@@ -65,7 +103,7 @@
             minlength="8"
             maxlength="72"
           />
-          <small id="ayuda-clave">Entre 8 y 72 caracteres.</small>
+          <ul id="ayuda-clave">@for(r of requisitos(); track r[0]){<li>{{r[1] ? '✓' : '○'}} {{r[0]}}</li>}</ul>
 
           <label for="confirmarClave">Repite tu contraseña</label>
           <input
@@ -79,7 +117,11 @@
             maxlength="72"
           />
 
-          <label class="opcion" for="recordatorios">
+          @if(confirmarClave){<small>{{datos.clave===confirmarClave ? '✓ Las contraseñas coinciden' : 'Las contraseñas todavía no coinciden'}}</small>}
+          <button type="button" [disabled]="emailCampo.invalid || enviando()" (click)="pedirCodigo()">{{enviadoA()===datos.correo && enviadoA() ? 'Reenviar código' : 'Enviar código al correo'}}</button>
+          @if(enviadoA() && enviadoA()===datos.correo.trim()){<p role="status">Revisa {{enviadoA()}}. El código vence en 10 minutos.</p>
+          <label for="codigo">Código de confirmación</label><input id="codigo" name="codigo" [(ngModel)]="datos.codigo" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code">}
+          @if(!negocio){<label class="opcion" for="recordatorios">
             <input
               id="recordatorios"
               name="recordatorios"
@@ -87,7 +129,7 @@
               [(ngModel)]="datos.aceptaRecordatorios"
             />
             <span> Quiero recibir recordatorios por correo para mis próximas visitas. </span>
-          </label>
+          </label>}
 
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
@@ -95,15 +137,15 @@
 
           <button
             type="submit"
-            [disabled]="formulario.invalid || !datos.nombre.trim() || enviando()"
+            [disabled]="!valida() || !enviadoA() || enviadoA()!==datos.correo.trim() || formulario.invalid || !datos.nombre.trim() || enviando()"
           >
-            {{ enviando() ? 'Creando cuenta…' : 'Crear cuenta →' }}
+            {{ enviando() ? 'Creando cuenta…' : (negocio ? 'Registrar negocio' : 'Crear cuenta →') }}
           </button>
-        </form>
+        </form>}
 
         <p class="pie">
           ¿Ya tienes cuenta?
-          <a routerLink="/login">Inicia sesión</a>
+          <a [routerLink]="negocio ? '/portal-negocios' : '/login'" [queryParams]="negocio || volver === '/' ? {} : {volver}">Inicia sesión</a>
         </p>
       }
     </section>

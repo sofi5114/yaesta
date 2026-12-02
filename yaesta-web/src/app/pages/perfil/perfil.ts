@@ -16,6 +16,7 @@ export class Perfil {
   private readonly servicio = inject(PerfilService);
 
   readonly cargando = signal(true);
+  readonly perfilCargado = signal(false);
   readonly guardando = signal(false);
   readonly mensaje = signal('');
   readonly error = signal('');
@@ -25,6 +26,7 @@ export class Perfil {
   constructor() {
     this.servicio.consultar().subscribe({
       next: (usuario) => {
+        this.perfilCargado.set(true);
         this.aceptaRecordatorios = usuario.aceptaRecordatorios;
         this.cargando.set(false);
       },

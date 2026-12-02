@@ -20,6 +20,8 @@ public interface TurnoRepository extends JpaRepository<Turno, Long> {
       @org.springframework.data.repository.query.Param("negocioId") Long negocioId,
       @org.springframework.data.repository.query.Param("estados") Collection<EstadoTurno> estados);
 
+  java.util.List<Turno> findByClienteIdAndEstadoInOrderByIdDesc(Long clienteId, Collection<EstadoTurno> estados);
+
   Page<Turno> findByClienteId(Long clienteId, Pageable pagina);
 
   Page<Turno> findByNegocioIdAndEstadoIn(

@@ -1,24 +1,110 @@
 @import './yaesta-shell.css';
 @import './yaesta-pages.css';
+
+/* ==========================================================================
+   YAESTÁ · Sistema de diseño
+   Modo claro, vidrio sutil, negro carbón + naranja quemado.
+   ========================================================================== */
 :root {
-  --yaesta-tierra: #a54f35;
-  --yaesta-tinta: #30251f;
-  --yaesta-papel: #faf7f3;
-  --yaesta-linea: #e5d6c8;
-  --yaesta-muted: #7a6556;
-  --yaesta-fuente: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  /* Color base */
+  --carbon: #1b1a19;
+  --carbon-2: #2b2927;
+  --carbon-3: #3d3a37;
+  --papel: #f6f4f0;
+  --papel-2: #eeebe5;
+  --superficie: #ffffff;
+
+  /* Naranja sobrio (acento). --naranja-fuerte cumple AA con texto blanco */
+  --naranja: #d2601d;
+  --naranja-hover: #be5218;
+  --naranja-fuerte: #b04a14;
+  --naranja-suave: #fcefe4;
+  --naranja-borde: #f0cdb2;
+
+  /* Texto */
+  --texto: #1b1a19;
+  --texto-2: #5b5651;
+  --texto-3: #86807a;
+
+  /* Líneas y vidrio */
+  --linea: rgba(27, 26, 25, 0.1);
+  --linea-fuerte: rgba(27, 26, 25, 0.2);
+  --vidrio: rgba(255, 255, 255, 0.62);
+  --vidrio-fuerte: rgba(255, 255, 255, 0.84);
+  --brillo: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --blur: blur(18px) saturate(1.6);
+
+  /* Estados */
+  --ok: #3f6b4a;
+  --ok-fondo: #eaf2ea;
+  --ok-borde: #cfe0d0;
+  --error: #a8321f;
+  --error-fondo: #fdeeea;
+  --error-borde: #f1cfc7;
+
+  /* Forma y profundidad */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  --sombra-1: 0 1px 2px rgba(27, 26, 25, 0.05), 0 1px 1px rgba(27, 26, 25, 0.03);
+  --sombra-2: 0 10px 28px -10px rgba(27, 26, 25, 0.16);
+  --sombra-3: 0 22px 48px -18px rgba(27, 26, 25, 0.26);
+
+  /* Espaciado (escala de 4) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rapido: 160ms;
+  --medio: 260ms;
+
+  --fuente: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Alias heredados: los estilos locales de cada pantalla aún los consultan */
+  --yaesta-tierra: var(--naranja-fuerte);
+  --yaesta-tinta: var(--carbon);
+  --yaesta-papel: var(--papel);
+  --yaesta-linea: var(--linea);
+  --yaesta-muted: var(--texto-2);
+  --yaesta-fuente: var(--fuente);
 }
+
 * {
   box-sizing: border-box;
 }
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
-  background: var(--yaesta-papel);
-  color: var(--yaesta-tinta);
-  font-family: var(--yaesta-fuente);
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 520px at 88% -6%, rgba(210, 96, 29, 0.1), transparent 62%),
+    radial-gradient(760px 520px at -6% 14%, rgba(27, 26, 25, 0.045), transparent 60%),
+    var(--papel);
+  background-repeat: no-repeat;
+  color: var(--texto);
+  font-family: var(--fuente);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg {
+  max-width: 100%;
 }
 button,
 input,
@@ -30,11 +116,111 @@ button:disabled {
   cursor: default;
 }
 ::selection {
-  background: #e5bda7;
-  color: #30251f;
+  background: var(--naranja-borde);
+  color: var(--carbon);
 }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Piezas compartidas por varias pantallas
+   -------------------------------------------------------------------------- */
+.agenda-box {
+  background: var(--vidrio-fuerte);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-1), var(--brillo);
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+  color: var(--texto);
+}
+.agenda-box summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.agenda-box form,
+.agenda-form,
+.comparar,
+.paginador {
+  display: flex;
+  gap: 0.8rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.agenda-box label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--texto-2);
+}
+.agenda-box input,
+.agenda-box select,
+.acceso select {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--r-sm);
+  background: var(--superficie);
+  max-width: 100%;
+}
+.agenda-box button,
+.paginador button {
+  background: var(--carbon);
+  color: #fff;
+  padding: 0.65rem 1.05rem;
+  border: 1px solid var(--carbon);
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--rapido) var(--ease),
+    border-color var(--rapido) var(--ease),
+    transform var(--rapido) var(--ease),
+    box-shadow var(--rapido) var(--ease);
+}
+.agenda-box button:hover:not(:disabled),
+.paginador button:hover:not(:disabled) {
+  background: var(--naranja-fuerte);
+  border-color: var(--naranja-fuerte);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -8px rgba(176, 74, 20, 0.55);
+}
+.agenda-box button:active:not(:disabled),
+.paginador button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.agenda-box button:disabled,
+.paginador button:disabled {
+  opacity: 0.45;
+}
+.agenda-box iframe {
+  width: 100%;
+  height: 210px;
+  border: 0;
+  border-radius: var(--r-md);
+  margin: 0.8rem 0;
+}
+.comparar {
+  align-items: stretch;
+}
+.comparar section {
+  flex: 1 1 240px;
+}
+.comparar li {
+  margin: 0.65rem 0;
+}
+.destacado {
+  border-color: var(--naranja);
+}
+.paginador {
+  justify-content: center;
+  align-items: center;
+  margin: var(--s-6) auto 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
 }
