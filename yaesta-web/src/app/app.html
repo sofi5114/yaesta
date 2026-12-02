@@ -1,56 +1,71 @@
 <a class="saltar" [href]="router.url.split('#')[0] + '#contenido'">Saltar al contenido</a>
+
 <header class="cabecera">
   <div class="cabecera-interior">
     <a class="logo" routerLink="/" aria-label="YAESTÁ, inicio">
       <svg viewBox="0 0 88 60" aria-hidden="true">
         <path d="M28 18a23 23 0 1 1-3 25M5 24h20M1 34h19M8 44h13" />
-        <path d="M51 13v19l11 7" /></svg
-      ><span>YAESTÁ</span>
+        <path d="M51 13v19l11 7" />
+      </svg>
+      <span>YAESTÁ<small class="lema">{{ entradaNegocios ? 'Negocios' : 'Esperar ahora es más rápido' }}</small></span>
     </a>
-    <span class="ubicacion"><span aria-hidden="true">⌖</span> Trujillo, Perú</span>
-    <nav aria-label="Navegación principal">
-      <a
-        routerLink="/"
-        routerLinkActive="actual"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        >{{ auth.usuario()?.rol === 'NEGOCIO' ? 'Mis negocios' : 'Explorar' }}</a
-      >
-      @if (auth.usuario()?.rol !== 'NEGOCIO') {
-        <a routerLink="/turnos" routerLinkActive="actual" ariaCurrentWhenActive="page">Mi turno</a>
-        <a routerLink="/siguiendo" routerLinkActive="actual" ariaCurrentWhenActive="page"
-          >Mis negocios</a
-        >
-        <a routerLink="/calendario" routerLinkActive="actual" ariaCurrentWhenActive="page"
-          >Calendario</a
-        >
+
+    <div class="cabecera-acciones">
+      @if(entradaNegocios){
+        @if(router.url.startsWith('/portal-negocios')){<a class="portal-link" routerLink="/registro-negocio">Registra tu negocio</a>}
+        @else{<a class="portal-entrada" routerLink="/portal-negocios">Ir al portal de negocios →</a>}
+      }@else{
+      @if(auth.usuario()?.rol==='NEGOCIO'){<a class="portal-link" routerLink="/tablero">Mi tablero</a>}
+      @else{
+        <a class="portal-link" routerLink="/registro-negocio">Registrar mi negocio</a>
+        @if (!auth.usuario()) {<a class="portal-link" routerLink="/portal-negocios">Ingresar a mi negocio</a>}
       }
-      <a routerLink="/plus" routerLinkActive="actual" ariaCurrentWhenActive="page"
-        >YAESTÁ Plus <span class="estrella" aria-hidden="true">✧</span></a
-      >
-    </nav>
-    @if (auth.usuario(); as usuario) {
-      <details class="cuenta">
-        <summary>
-          <span class="avatar">{{ iniciales(usuario.nombre) }}</span
-          ><span>Hola, {{ usuario.nombre.split(' ')[0] }}</span
-          ><span aria-hidden="true">⌄</span>
-        </summary>
-        <div class="cuenta-opciones">
-          <a routerLink="/perfil">Mi perfil</a><a routerLink="/plus">Mi membresía</a
-          ><button (click)="cerrarSesion()">Cerrar sesión</button>
-        </div>
-      </details>
-    } @else {
-      <a class="ingresar" routerLink="/login">Ingresar <span aria-hidden="true">↗</span></a>
-    }
+      @if (auth.usuario(); as usuario) {
+        <details class="cuenta" #menu>
+          <summary>
+            <span class="avatar">{{ iniciales(usuario.nombre) }}</span
+            ><span class="cuenta-nombre"
+              >Hola,
+              {{
+                usuario.rol === 'NEGOCIO'
+                  ? negocios()[0]?.nombre || '…'
+                  : usuario.nombre.split(' ')[0]
+              }}</span
+            ><span class="cuenta-flecha" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="cuenta-opciones" (click)="menu.open=false">
+            <a routerLink="/">Inicio</a>
+            @if(usuario.rol==='CLIENTE'){<a routerLink="/favoritos">Favoritos</a><a routerLink="/turnos">Turnos</a>}
+            @else{<a routerLink="/">Gestionar locales</a>}
+
+            @if(usuario.rol==='CLIENTE'){<details (click)="$event.stopPropagation()" (toggle)="$any($event.target).open && notificaciones()"><summary>Promociones</summary>
+            @for(a of alertas();track a.id){<a [routerLink]="enlaces.ruta(a.id)" (click)="menu.open=false">{{a.descuento}}% · {{a.nombre}}</a>} @empty{<small>Sin promociones vigentes.</small>}</details>}
+            <a routerLink="/perfil">Mi perfil</a><a routerLink="/plus">Mi membresía</a
+            ><button (click)="cerrarSesion()">Cerrar sesión</button>
+          </div>
+        </details>
+      } @else {
+        <a class="ingresar" routerLink="/login" [queryParams]="parametrosAcceso()">Ingresar <span aria-hidden="true">↗</span></a>
+      }
+      }
+    </div>
   </div>
 </header>
-<div id="contenido" class="interior" [class.ruta-activa]="pantalla.isActivated">
+
+@if(!entradaNegocios && avisoDestacado();as a){
+  <aside class="alerta-promo" aria-label="Promoción destacada">
+    <span role="status"><strong>{{a.descuento}} % de descuento</strong> en tu próxima cita en {{a.nombre}} hasta el {{a.hasta}}.</span>
+    <a [routerLink]="enlaces.ruta(a.id)" (click)="cerrarAviso()">Ver local</a>
+    <button aria-label="Cerrar promoción" (click)="cerrarAviso()">×</button>
+  </aside>
+}
+
+<div [attr.id]="pantalla.isActivated ? 'contenido' : null" tabindex="-1" class="interior" [class.ruta-activa]="pantalla.isActivated">
   <router-outlet #pantalla="outlet" />
 </div>
+
 @if (!pantalla.isActivated) {
-  <main class="inicio">
+  <main id="contenido" tabindex="-1" class="inicio">
     <section class="hero" aria-labelledby="titulo-inicio">
       <div class="hero-texto">
         <p class="antetitulo"><span></span> TU TIEMPO TAMBIÉN CUENTA</p>
@@ -68,6 +83,7 @@
               : 'Encuentra atención cerca de ti y sigue tu turno desde donde estés.'
           }}
         </p>
+
         <form class="buscador" role="search" (submit)="buscar($event)">
           <label class="campo-busqueda"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -75,19 +91,19 @@
               <path d="m15 15 6 6" /></svg
             ><input
               type="search"
-              aria-label="Buscar negocios o categorías"
+              aria-label="Buscar locales, servicios o categorías" (focus)="sugerir.set(true)" (keydown.escape)="sugerir.set(false)"
               placeholder="¿Qué necesitas?"
               [value]="busqueda()"
-              (input)="busqueda.set($any($event.target).value)"
+              (input)="busqueda.set($any($event.target).value); actualizarUrl(true); sugerir.set(true)"
           /></label>
           <label class="campo-distrito"
             ><span aria-hidden="true">⌖</span
             ><select
               aria-label="Filtrar por distrito"
               [value]="distrito()"
-              (change)="distrito.set($any($event.target).value)"
+              (change)="distrito.set($any($event.target).value); actualizarUrl()"
             >
-              <option value="">Todo Trujillo</option>
+              <option value="">Todos los distritos</option>
               @for (d of distritos(); track d) {
                 <option [value]="d">{{ d }}</option>
               }
@@ -95,17 +111,28 @@
           >
           <button type="submit">Buscar <span aria-hidden="true">↗</span></button>
         </form>
+        @if(sugerir() && busqueda().trim() && auth.usuario()?.rol!=='NEGOCIO'){
+          <div class="sugerencias" aria-label="Sugerencias de búsqueda">
+            @for(s of sugerencias();track s.clave){<a [routerLink]="rutaLocal(s.local)" [queryParams]="s.servicio ? {servicio:s.servicio} : {}" (click)="sugerir.set(false)">
+              <strong>{{s.titulo}}</strong><small>{{s.local.nombre}} · {{s.local.distrito}}</small></a>}
+            @empty{<p>Sin coincidencias para esta búsqueda.</p>}
+          </div>}
+        @if (auth.usuario()?.rol !== 'NEGOCIO') {
+          <app-mapa (volver)="catalogo.focus(); catalogo.scrollIntoView()" [locales]="filtrados()" />
+        }
+
         <p class="hero-pie">
           <span aria-hidden="true">◷</span> Tu lugar en la cola, desde donde estés.
         </p>
       </div>
+
       <div class="hero-visual" aria-hidden="true">
         <div class="hero-foto hero-restaurante">
-          <div class="foto f-0"></div>
+          <img class="foto foto-local" src="/images/locales/puerto.jpg" alt="">
           <span>Un lugar para compartir.</span>
         </div>
         <div class="hero-foto hero-belleza">
-          <div class="foto f-3"></div>
+          <img class="foto foto-local" src="/images/locales/salon.jpg" alt="">
           <span>Un momento para ti.</span>
         </div>
         <div class="reloj-hero">
@@ -123,6 +150,7 @@
         </div>
       </div>
     </section>
+
     <section class="seccion-categorias" aria-labelledby="titulo-categorias">
       <div class="encabezado-seccion">
         <h2 id="titulo-categorias">¿Qué necesitas hoy?</h2>
@@ -131,7 +159,7 @@
         </button>
       </div>
       <nav class="categorias" aria-label="Categorías de negocios">
-        @for (c of categorias; track c.nombre) {
+        @for (c of categorias(); track c.nombre) {
           <button
             class="categoria"
             [class.elegida]="categoria() === c.nombre"
@@ -141,12 +169,13 @@
             <span class="categoria-foto"
               ><span [class]="'foto f-' + c.foto"></span
               ><span class="categoria-check" aria-hidden="true">✓</span></span
-            ><span>{{ c.nombre }}</span>
+            ><span class="categoria-nombre">{{ c.nombre }}</span>
           </button>
         }
       </nav>
     </section>
-    <section id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo">
+
+    <section #catalogo tabindex="-1" id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo">
       <div class="encabezado-seccion encabezado-catalogo">
         <div>
           <p class="antetitulo">ENCUENTRA TU PRÓXIMA ATENCIÓN</p>
@@ -161,6 +190,11 @@
           </h2>
         </div>
         <div class="filtros">
+          @if (auth.usuario()?.rol === 'CLIENTE') {
+            <button [class.activo]="soloFavoritos()" (click)="soloFavoritos.set(!soloFavoritos())">
+              ♥ Favoritos
+            </button>
+          }
           <button [class.activo]="orden() === 'recomendados'" (click)="orden.set('recomendados')">
             Todos los locales</button
           ><button [class.activo]="orden() === 'nombre'" (click)="orden.set('nombre')">
@@ -171,6 +205,28 @@
           }
         </div>
       </div>
+
+      @if (auth.usuario()?.rol === 'NEGOCIO') {
+        <button type="button" (click)="abrirFicha()">+ Agregar negocio</button>
+        @if (ficha; as f) {
+          <form id="ficha-local" #form="ngForm" (ngSubmit)="form.valid && guardarFicha()">
+            <h3>{{ f.id ? 'Editar local' : f.matrizId ? 'Agregar sede' : 'Agregar negocio' }}</h3>
+            <label>Nombre del local<input name="nombre" [(ngModel)]="f.nombre" (ngModelChange)="actualizarVistaPrevia()" required maxlength="100"></label>
+            <label>Categoría<select name="categoria" [(ngModel)]="f.categoria" required>@for (categoria of opcionesCategoria; track categoria) {<option [value]="categoria">{{categoria}}</option>}</select></label>
+            <label>Distrito<select name="distritoLocal" [(ngModel)]="f.distrito" (ngModelChange)="actualizarVistaPrevia()" required><option value="">Elige un distrito de Trujillo</option>@for(d of cobertura();track d){<option [value]="d">{{d}}</option>}</select></label>
+            <label>Dirección<input name="direccion" [(ngModel)]="f.direccion" (ngModelChange)="actualizarVistaPrevia()" required maxlength="200"></label>
+            <label>Teléfono del local (+51)<input telefonoLocal type="tel" inputmode="numeric" name="contacto" [(ngModel)]="f.contacto" [pattern]="patronTelefono" placeholder="987654321" aria-describedby="ayudaContacto"></label>
+            <small id="ayudaContacto">Celular de 9 dígitos que empiece en 9, o fijo con 44 y 6 dígitos más.</small>
+            <label>Capacidad simultánea de citas<input name="capacidad" [(ngModel)]="f.capacidadSimultanea" type="number" min="1" step="1" max="2147483647" required></label>
+            <small>Cantidad de clientes que esta sede puede atender al mismo tiempo.</small>
+            <p aria-live="polite">Vista previa del enlace público: <strong>{{ vistaPrevia(f) || 'Pendiente de calcular' }}</strong></p>
+            <label>Foto de esta sede (URL HTTPS)<input name="foto" [(ngModel)]="f.foto" required maxlength="1000"></label>
+            <div><button [disabled]="form.invalid || guardando() || !capacidadValida(f.capacidadSimultanea)">Guardar</button>
+            <button type="button" [disabled]="guardando()" (click)="ficha=null">Cancelar</button></div>
+          </form>
+        }
+        <p role="status">{{ avisoFicha() }}</p>
+      }
       @if (cargando()) {
         <p class="estado-catalogo" role="status">Buscando tu próximo lugar…</p>
       } @else if (error()) {
@@ -189,26 +245,38 @@
           }}
         </p>
         <div class="locales">
-          @for (n of filtrados(); track n.id) {
+          @for (n of visibles(); track n.id) {
             <article class="local">
               <div class="local-portada">
-                <div [class]="'foto ' + fotoClase(n)"></div>
+                @if (auth.usuario()?.rol === 'CLIENTE') {
+                  <button
+                    class="favorito"
+                    [attr.aria-label]="'Favorito: ' + n.nombre"
+                    [attr.aria-pressed]="favoritos().includes(n.id)"
+                    (click)="marcar(n.id)"
+                  >
+                    {{ favoritos().includes(n.id) ? '♥' : '♡' }}
+                  </button>
+                }
+                <img class="foto foto-local" [src]="n.foto" [alt]="n.nombre">
                 <span class="tipo-local">{{ n.categoria }}</span
-                ><span class="referencial">Imagen referencial</span>
+                >
                 <div class="local-contenido">
                   <div>
                     <h3>{{ n.nombre }}</h3>
-                    <p><span aria-hidden="true">⌖</span> {{ n.distrito }}</p>
+                    <p><span aria-hidden="true">⌖</span> {{ n.direccion }} · {{ n.distrito }}</p>
                   </div>
-                  <a [routerLink]="['/negocios', n.id]" [attr.aria-label]="'Ver local ' + n.nombre"
+                  <a [routerLink]="rutaLocal(n)" [attr.aria-label]="'Ver local ' + n.nombre"
                     >Ver local <span aria-hidden="true">↗</span></a
                   >
                 </div>
               </div>
               @if (auth.usuario()?.rol === 'NEGOCIO') {
-                <div class="local-gestion">
-                  <a [routerLink]="['/panel-negocio', n.id]">Gestionar cola →</a
-                  ><a [routerLink]="['/servicios-negocio', n.id]">Servicios →</a>
+                <div class="local-gestion">@if(n.matrizId){<small>Sede de {{ nombreMatriz(n.matrizId) }}</small>}<button (click)="abrirFicha(n)">Editar local</button><button (click)="abrirFicha(n,true)">Agregar sede</button>
+                  <a routerLink="/tablero" [queryParams]="{sede:n.id}">Abrir tablero →</a><a [routerLink]="['/panel-negocio', n.id]">Gestionar cola →</a
+                  ><a [routerLink]="['/servicios-negocio', n.id]"
+                    >Servicios, productos y agenda →</a
+                  >
                 </div>
               }
             </article>
@@ -222,7 +290,21 @@
           }
         </div>
       }
+
+      @if (paginas() > 1) {
+        <nav class="paginador" aria-label="Páginas de locales">
+          <button [disabled]="pagina() === 0" (click)="pagina.set(pagina() - 1)">Anterior</button>
+          <span aria-live="polite">Página {{ pagina() + 1 }} de {{ paginas() }}</span>
+          <button [disabled]="pagina() + 1 >= paginas()" (click)="pagina.set(pagina() + 1)">
+            Siguiente
+          </button>
+        </nav>
+      }
+      @if (avisoError()) {
+        <p role="alert">{{ avisoError() }}</p>
+      }
     </section>
+
     <section class="descubre-mas" aria-label="Más de YAESTÁ">
       <div class="alternativas-banner">
         <svg viewBox="0 0 88 60" aria-hidden="true">
@@ -240,10 +322,11 @@
         ><span class="plus-boton">Descubrir ↗</span></a
       >
     </section>
+
     <footer>
       <a class="footer-marca" routerLink="/">YAESTÁ<span>◷</span></a>
       <p>Tu tiempo vale. Tú eliges dónde.</p>
-      <small>Trujillo, Perú · Fotografías referenciales de categorías</small>
+      <small>YAESTÁ · Reservas y turnos en Trujillo</small>
     </footer>
   </main>
 }

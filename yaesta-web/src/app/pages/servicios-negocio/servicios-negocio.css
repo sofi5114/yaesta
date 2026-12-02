@@ -20,3 +20,7 @@ form label {
   font-size: 13px;
   line-height: 1.7;
 }
+
+.tareas { display:flex; flex-wrap:wrap; gap:.4rem; margin:1rem 0; }
+.tareas a { padding:.65rem .95rem; border:1px solid #b9cdc3; border-radius:1.5rem; color:#204c40; text-decoration:none; }
+.tareas a[aria-current] { background:#204c40; color:white; }

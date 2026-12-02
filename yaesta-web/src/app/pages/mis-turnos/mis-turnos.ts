@@ -1,10 +1,11 @@
+import { ListaCitas } from '../../shared/agenda-local';
 import { VistaCabecera } from '../../shared/vista-cabecera';
 import { PlusService } from '../../services/plus.service';
 import { Alternativas } from './alternativas';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { timer } from 'rxjs';
+import { forkJoin, timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
@@ -15,7 +16,7 @@ import { Turno } from '../../models/turno';
 
 @Component({
   selector: 'app-mis-turnos',
-  imports: [VistaCabecera, RouterLink, Alternativas, DatePipe],
+  imports: [RouterLink, Alternativas, DatePipe],
   templateUrl: './mis-turnos.html',
   styleUrl: './mis-turnos.css',
 })
@@ -35,6 +36,9 @@ export class MisTurnos {
   }
   private readonly servicio = inject(TurnoService);
 
+  readonly activos = signal<Turno[]>([]);
+  readonly abierta = signal(false);
+  readonly historial = signal(false);
   readonly resultado = signal<Pagina<Turno> | null>(null);
   readonly cargando = signal(false);
   readonly error = signal('');
@@ -70,9 +74,12 @@ export class MisTurnos {
     this.cargando.set(true);
     this.error.set('');
 
-    this.servicio.listar(pagina).subscribe({
+    forkJoin({
+      pagina: this.servicio.listar(pagina),
+      activos: this.plusApi.get<Turno[]>('/api/turnos/activos')
+    }).subscribe({
       next: (datos) => {
-        this.resultado.set(datos);
+        this.resultado.set(datos.pagina); this.activos.set(datos.activos);
         this.cargando.set(false);
       },
       error: (respuesta: HttpErrorResponse) => {
@@ -103,6 +110,7 @@ export class MisTurnos {
             : null,
         );
 
+        this.activos.update(lista=>lista.filter(t=>t.id!==turno.id));
         this.confirmarId.set(null);
         this.cancelando.set(false);
       },

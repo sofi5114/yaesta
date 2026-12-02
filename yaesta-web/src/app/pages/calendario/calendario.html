@@ -1,8 +1,8 @@
 <main class="pagina">
   <app-vista-cabecera
-    titulo="Tu calendario"
+    titulo="Turnos"
     etiqueta="UN MOMENTO PARA VOLVER"
-    descripcion="Organiza tus próximas visitas. Estas fechas son sugerencias; no son reservas ni turnos confirmados."
+    descripcion="Consulta tus citas por fecha, tus recordatorios y tu posición en la cola."
     [foto]="3"
   />
   @if (!auth.usuario()) {
@@ -13,6 +13,13 @@
   } @else if (auth.usuario()?.rol !== 'CLIENTE') {
     <p class="mensaje">Esta pantalla es para cuentas de cliente.</p>
   } @else {
+    <section class="proxima" aria-labelledby="proxima">
+      <h2 id="proxima">Tu próxima cita</h2>
+      @if(citas()[0]; as c){<strong>{{c.servicio}} · {{c.local}}</strong><p>{{c.inicio.slice(0,10)}} a las {{c.inicio.slice(11,16)}} · Hora de Perú</p>}
+      @else {<p>{{lista.error() || (lista.listo() ? 'No tienes citas próximas.' : 'Consultando citas…')}}</p>}
+    </section>
+    <app-mis-turnos />
+    <details class="agenda-detalles"><summary>Calendario, citas y recordatorios</summary>
     <div class="distribucion">
       <section class="calendario" aria-label="Calendario mensual">
         <header class="mes">
@@ -49,7 +56,7 @@
                 type="button"
                 [class.elegido]="fechaElegida() === dia.fecha"
                 [attr.aria-pressed]="fechaElegida() === dia.fecha"
-                [attr.aria-label]="dia.fecha + ': ' + dia.cantidad + ' recordatorios'"
+                [attr.aria-label]="dia.fecha + ': ' + dia.cantidad + ' citas o recordatorios'"
                 (click)="fechaElegida.set(dia.fecha)"
               >
                 {{ dia.numero }}
@@ -65,11 +72,13 @@
         </div>
 
         <button class="ver-mes" type="button" (click)="fechaElegida.set(null)">
-          Ver todos los recordatorios del mes
+          Mostrar todas las próximas citas
         </button>
       </section>
 
       <section class="recordatorios" aria-label="Recordatorios">
+        <app-citas #lista [diaElegido]="fechaElegida()" (cambios)="citas.set($event)" />
+        <h2>Recordatorios de visita</h2>
         <div class="encabezado">
           <h2>
             @if (fechaElegida(); as fecha) {
@@ -103,7 +112,7 @@
               <span class="estado">{{ item.estado }}</span>
 
               <div class="acciones">
-                <a [routerLink]="['/negocios', item.negocioId]"> Ver negocio → </a>
+                <a [routerLink]="enlaces.ruta(item.negocioId)"> Ver negocio → </a>
 
                 @if (puedeCancelar(item)) {
                   <button
@@ -151,5 +160,7 @@
         }
       </section>
     </div>
+    </details>
+    <details class="agenda-detalles"><summary>Servicios realizados y reseñas</summary><app-resenas /></details>
   }
 </main>

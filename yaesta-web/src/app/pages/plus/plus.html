@@ -6,6 +6,19 @@
     descripcion="Descubre los beneficios que encajan contigo. Tú eliges cómo vivir tu experiencia con YAESTÁ."
     [foto]="0"
   />
+  @if(auth.usuario()?.rol==='NEGOCIO'){
+    <nav class="modos" aria-label="Secciones del negocio">
+      <button [attr.aria-pressed]="!operacion()" (click)="operacion.set(false)">Mi plan</button>
+      <button [attr.aria-pressed]="operacion()" (click)="operacion.set(true)">Operación de la sede</button>
+    </nav>
+  }
+  @if(!operacion()){<div class="comparar">
+    <section class="agenda-box"><h2>Plan gratuito</h2>
+    @if(auth.usuario()?.rol==='NEGOCIO'){<ul><li>Gestiona servicios y productos.</li><li>Configura horarios y consulta las citas.</li><li>Atiende tu cola presencial y remota.</li></ul>}
+    @else{<ul><li>Reserva por fecha y hora.</li><li>Guarda tus locales favoritos.</li><li>Accede al 10 % en citas de la campaña vigente.</li></ul>}</section>
+    <section class="agenda-box destacado"><h2>YAESTÁ Plus</h2>
+    @if(auth.usuario()?.rol==='NEGOCIO'){<ul><li>Publica novedades para tus seguidores.</li><li>Ofrece descuentos de derivación con cupos.</li><li>Conserva la gestión de tu catálogo y agenda.</li></ul>}
+    @else{<ul><li>Recibe primero las promociones de tus favoritos.</li><li>Obtén 15 % en citas de esos locales mientras dure la campaña.</li><li>Propón un intercambio de turno con otro miembro Plus.</li></ul>}</section></div>}
   @if (auth.usuario()?.rol === 'NEGOCIO') {
     <label
       >Tu negocio
@@ -15,17 +28,17 @@
         }
       </select></label
     >
-    <p>
+    @if(!operacion()){<p>
       Conecta con tus seguidores y ofrece beneficios para recibir clientes que buscan una
       alternativa.
     </p>
     <strong class="precio">
       @if (planes()?.negocioMensual !== null && planes()?.negocioMensual !== undefined) {
-        {{ planes()?.negocioMensual | currency: 'PEN' : 'S/ ' }} al mes
+        {{ planes()?.negocioMensual | currency: 'PEN' : 'S/ ' : '1.2-2' }} al mes
       } @else {
-        Precio por definir
+        Consultando precio…
       }
-    </strong>
+    </strong>}
   } @else {
     <p>Más flexibilidad para organizar tu atención.</p>
     <strong class="precio">
@@ -51,7 +64,7 @@
     <p class="exito" role="status">{{ mensaje() }}</p>
   }
   @if (estado(); as e) {
-    <section class="tarjeta">
+    @if(!operacion()){<section class="tarjeta">
       <h2>{{ e.activa ? 'Plus activo' : 'Tu membresía' }}</h2>
       @if (e.venceEn) {
         <p>
@@ -79,9 +92,9 @@
           <button (click)="confirmarCancelacion = true">Finalizar prueba</button>
         }
       }
-    </section>
+    </section>}
     @if (auth.usuario()?.rol === 'NEGOCIO') {
-      <section class="tarjeta">
+      @if(operacion()){<section class="tarjeta">
         <h2>Tu canal · {{ e.seguidores }} seguidores</h2>
         @if (e.activa) {
           <form (ngSubmit)="publicar()">
@@ -115,27 +128,12 @@
           Confirma la ubicación y disponibilidad del local. Solo recomendamos información confirmada
           en los últimos 10 minutos.
         </p>
-        <button type="button" (click)="ubicar()">Usar mi ubicación actual</button>
+        <p><strong>{{sede?.nombre}}</strong> · {{sede?.direccion}} · {{sede?.distrito}}</p>
+        @if(latitud!==null && longitud!==null){
+          <a target="_blank" rel="noopener" [href]="'https://www.openstreetmap.org/?mlat='+latitud+'&mlon='+longitud+'#map=17/'+latitud+'/'+longitud">Revisar ubicación en el mapa</a>
+        } @else {<p>La sede aún no tiene ubicación. Desde el local, usa la ubicación del dispositivo.</p>}
+        <button type="button" [disabled]="ocupado()" (click)="ubicar()">Usar ubicación de este dispositivo</button>
         <form (ngSubmit)="guardarUbicacion()">
-          <label
-            >Latitud<input
-              name="lat"
-              type="number"
-              step="any"
-              min="-90"
-              max="90"
-              [(ngModel)]="latitud"
-              required /></label
-          ><label
-            >Longitud<input
-              name="lon"
-              type="number"
-              step="any"
-              min="-180"
-              max="180"
-              [(ngModel)]="longitud"
-              required
-          /></label>
           @if (e.activa) {
             <label
               >Descuento por derivación (%)<input
@@ -157,31 +155,39 @@
               habilitar más manualmente. Aplica al servicio completo y no se combina con saldo.
             </p>
           }
-          <button [disabled]="ocupado()">Confirmar disponibilidad</button>
+          <button [disabled]="ocupado() || latitud===null || longitud===null">Confirmar disponibilidad</button>
         </form>
-      </section>
+      </section>}
     } @else {
       <section class="tarjeta">
         <h2>Intercambio de turnos</h2>
-        <a routerLink="/turnos">Consultar mis números de turno</a>
         @if (e.activa) {
-          <form (ngSubmit)="proponer()">
-            <label
-              >Mi turno #<input
-                name="origen"
-                type="number"
-                min="1"
-                [(ngModel)]="origenId"
-                required /></label
-            ><label
-              >Turno de la otra persona #<input
-                name="destino"
-                type="number"
-                min="1"
-                [(ngModel)]="destinoId"
-                required /></label
-            ><button [disabled]="ocupado()">Proponer intercambio</button>
-          </form>
+          <button [disabled]="consultando() || ocupado()" (click)="verOpciones()">Actualizar turnos compatibles</button>
+          @if(consultando()){<p role="status">Buscando turnos compatibles…</p>}
+          @else if(errorOpciones()){<p role="alert">{{errorOpciones()}}</p>}
+          @else if(!grupos().length){<p>No hay dos turnos compatibles en espera en este momento.</p>}
+          @else {
+            <fieldset class="opciones"><legend>Elige tu turno</legend>
+              @for(g of grupos();track g.origen.id){
+                <label><input type="radio" name="origen" [checked]="origen===g" [disabled]="ocupado()" (change)="origen=g;destino=null">
+                  <span><strong>{{g.origen.servicio}} · {{g.origen.local}}</strong>
+                  <small>Solicitud del {{g.origen.solicitadoEn | date:'dd/MM/yyyy HH:mm'}} · Lugar {{g.origen.posicion}}</small></span>
+                </label>
+              }
+            </fieldset>
+            @if(origen;as g){
+              <fieldset class="opciones"><legend>Elige el turno compatible</legend>
+                @for(d of g.compatibles;track d.id){
+                  <label><input type="radio" name="destino" [checked]="destino===d" [disabled]="ocupado()" (change)="destino=d">
+                    <span><strong>{{d.servicio}} · {{d.local}}</strong>
+                    <small>Solicitud del {{d.solicitadoEn | date:'dd/MM/yyyy HH:mm'}} · Lugar {{d.posicion}}</small></span>
+                  </label>
+                }
+              </fieldset>
+              @if(destino;as d){<p role="status">En {{d.local}}, para {{d.servicio}}, propones pasar del lugar {{g.origen.posicion}} al {{d.posicion}}. La otra persona ocupará tu lugar si acepta dentro de tres minutos. Las posiciones pueden variar mientras avanza la cola.</p>
+                <button [disabled]="ocupado()" (click)="proponer()">Enviar propuesta de intercambio</button>}
+            }
+          }
         }
         <button (click)="cargarIntercambios()">Actualizar propuestas</button>
         @for (i of propuestas(); track i.id) {
@@ -201,11 +207,11 @@
       </section>
     }
   }
-  <section class="tarjeta">
+  @if(auth.usuario()?.rol !== 'NEGOCIO' || operacion()){<section class="tarjeta">
     <h2>{{ negocioId ? 'Publicaciones de tu negocio' : 'Mis negocios · Novedades' }}</h2>
     @for (p of publicaciones()?.contenido ?? []; track p.id) {
       <article>
-        <a [routerLink]="['/negocios', p.negocioId]">{{ p.negocio }}</a>
+        <a [routerLink]="enlaces.ruta(p.negocioId)">{{ p.negocio }}</a>
         <h3>{{ p.titulo }}</h3>
         <p class="texto">{{ p.mensaje }}</p>
         <small>Hasta {{ p.venceEn | date: 'dd/MM/yyyy HH:mm' }}</small>
@@ -229,5 +235,5 @@
         </button>
       }
     }
-  </section>
+  </section>}
 </main>

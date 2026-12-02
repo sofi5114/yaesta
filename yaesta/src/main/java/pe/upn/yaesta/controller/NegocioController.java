@@ -29,6 +29,11 @@ public class NegocioController {
         return Jsend.success(servicio.buscar(id));
     }
 
+    @GetMapping("/por-enlace/{slug}")
+    public Jsend<NegocioResumen> porEnlace(@PathVariable String slug) {
+        return Jsend.success(servicio.buscarPorEnlace(slug));
+    }
+
     @GetMapping("/propios")
     public Jsend<List<NegocioResumen>> misNegocios(
             @AuthenticationPrincipal Long propietarioId) {

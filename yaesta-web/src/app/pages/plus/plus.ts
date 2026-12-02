@@ -1,3 +1,4 @@
+import { EnlacesLocales } from '../../shared/enlace-local';
 import { VistaCabecera } from '../../shared/vista-cabecera';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
@@ -16,6 +17,9 @@ import {
   Intercambio,
   Ubicacion,
 } from '../../services/plus.service';
+interface Opcion {id:number; local:string; servicio:string; solicitadoEn:string; posicion:number}
+interface Grupo {origen:Opcion; compatibles:Opcion[]}
+
 @Component({
   selector: 'app-plus',
   imports: [VistaCabecera, FormsModule, RouterLink, DatePipe, CurrencyPipe],
@@ -23,6 +27,7 @@ import {
   styleUrl: './plus.css',
 })
 export class Plus {
+  readonly enlaces = inject(EnlacesLocales);
   readonly auth = inject(AuthService);
   readonly api = inject(PlusService);
   private negociosApi = inject(NegocioService);
@@ -46,8 +51,22 @@ export class Plus {
   titulo = '';
   texto = '';
   dias = 7;
-  origenId: number | null = null;
-  destinoId: number | null = null;
+  readonly operacion = signal(false);
+  readonly grupos = signal<Grupo[]>([]);
+  readonly consultando = signal(false);
+  readonly errorOpciones = signal('');
+  origen: Grupo|null=null;
+  destino: Opcion|null=null;
+  get sede(){return this.negocios().find(n=>n.id===this.negocioId);}
+  verOpciones(){
+    this.origen=null; this.destino=null; this.grupos.set([]);this.errorOpciones.set('');
+    const carga=this.carga;
+    this.consultando.set(true);
+    this.api.get<Grupo[]>('/api/plus/intercambios/elegibles').subscribe({
+      next:g=>{if(carga===this.carga){this.grupos.set(g);this.consultando.set(false);}},
+      error:()=>{if(carga===this.carga){this.consultando.set(false);this.errorOpciones.set('No pudimos consultar los turnos compatibles.');}}
+    });
+  }
   latitud: number | null = null;
   longitud: number | null = null;
   descuento = 0;
@@ -78,10 +97,10 @@ export class Plus {
   cargar() {
     const carga = ++this.carga;
     this.error.set('');
-    this.estado.set(null);
+    this.estado.set(null); this.latitud=null; this.longitud=null;
     this.api.estado(this.negocioId).subscribe({
       next: (e) => {
-        if (carga === this.carga) this.estado.set(e);
+        if (carga === this.carga) {this.estado.set(e); if (!this.negocioId && e.activa) this.verOpciones();}
       },
       error: (e) => {
         if (carga === this.carga) this.fallo(e);
@@ -92,8 +111,8 @@ export class Plus {
       this.api.get<Ubicacion>(`/api/negocios/${this.negocioId}/cola/ubicacion`).subscribe({
         next: (u) => {
           if (carga !== this.carga) return;
-          this.latitud = u.latitud;
-          this.longitud = u.longitud;
+          this.latitud = u.latitud ?? this.sede?.latitud ?? null;
+          this.longitud = u.longitud ?? this.sede?.longitud ?? null;
           this.descuento = u.descuento;
           this.cupos = u.cupos;
         },
@@ -166,11 +185,11 @@ export class Plus {
     );
   }
   proponer() {
-    if (!this.origenId || !this.destinoId) return;
+    if (!this.origen || !this.destino || !this.origen.compatibles.includes(this.destino)) return;
     this.ejecutar(
       this.api.post('/api/plus/intercambios', {
-        origenId: this.origenId,
-        destinoId: this.destinoId,
+        origenId: this.origen.origen.id,
+        destinoId: this.destino.id,
       }),
       'Propuesta enviada. La otra persona tiene tres minutos para responder.',
     );
@@ -195,15 +214,17 @@ export class Plus {
   }
   ubicar() {
     if (!navigator.geolocation) {
-      this.error.set('Escribe las coordenadas del local.');
+      this.error.set('Este dispositivo no permite obtener la ubicación.');
       return;
     }
+    const sede=this.negocioId;
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        if(sede!==this.negocioId)return;
         this.latitud = p.coords.latitude;
         this.longitud = p.coords.longitude;
       },
-      () => this.error.set('No se pudo obtener la ubicación. Puedes escribirla manualmente.'),
+      () => this.error.set('No pudimos obtener tu ubicación. Permite el acceso desde la sede o usa su ubicación registrada.'),
     );
   }
   fallo(e: HttpErrorResponse) {

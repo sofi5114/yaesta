@@ -15,8 +15,8 @@ import { Component, Input } from '@angular/core';
         </div>
       </div>
       <div class="intro-arte" aria-hidden="true">
-        <div class="intro-arco"><div [class]="'foto f-' + foto"></div></div>
-        <div class="intro-circulo"><div [class]="'foto f-' + foto"></div></div>
+        <div class="intro-arco">@if (imagen) {<img [src]="imagen" alt="" style="width:100%;height:100%;object-fit:cover">} @else {<div [class]="'foto f-' + foto"></div>}</div>
+        <div class="intro-circulo">@if (imagen) {<img [src]="imagen" alt="" style="width:100%;height:100%;object-fit:cover">} @else {<div [class]="'foto f-' + foto"></div>}</div>
         <div class="intro-reloj">
           <svg viewBox="0 0 70 70">
             <circle cx="35" cy="35" r="29" />
@@ -189,5 +189,6 @@ export class VistaCabecera {
   @Input() titulo = '';
   @Input() etiqueta = 'YAESTÁ';
   @Input() descripcion = '';
+  @Input() imagen?: string;
   @Input() foto = 3;
 }

@@ -15,6 +15,7 @@ import pe.upn.yaesta.repository.*;
 @Transactional(readOnly = true)
 public class IntercambioService {
   private final TurnoRepository turnos;
+  private final TurnoService colaService;
   private final NegocioRepository negocios;
   private final IntercambioRepository intercambios;
   private final PlusService plus;
@@ -35,6 +36,45 @@ public class IntercambioService {
         .stream()
         .map(i -> resumir(i, usuarioId))
         .toList();
+  }
+
+  public record Opcion(Long id, String local, String servicio, LocalDateTime solicitadoEn, int posicion) {}
+  public record Grupo(Opcion origen, List<Opcion> compatibles) {}
+
+  private Opcion opcion(Turno t, int posicion) {
+    return new Opcion(t.getId(), t.getNegocio().getNombre(), t.getServicio().getNombre(), t.getSolicitadoEn(), posicion);
+  }
+
+  public List<Grupo> elegibles(Long cliente) {
+    plus.exigirClientePlus(cliente);
+    var grupos = new ArrayList<Grupo>();
+    var ahora = PlusService.ahora();
+    for (var propio : turnos.findByClienteIdAndEstadoInOrderByIdDesc(cliente,List.of(EstadoTurno.EN_ESPERA))) {
+      if (!disponible(propio, ahora) || intercambios.existsByOrigenIdAndEstadoAndVenceEnAfter(propio.getId(),"PENDIENTE",ahora)) continue;
+      var cola = turnos.colaOrdenada(propio.getNegocio().getId(), List.of(EstadoTurno.EN_ESPERA,EstadoTurno.LLAMADO,EstadoTurno.ATENDIENDO));
+      var orden = colaService.planificar(cola,ahora).orden();
+      Opcion origen = null;
+      var destinos = new ArrayList<Opcion>();
+      for (int i=0; i<cola.size(); i++) {
+        var otro = cola.get(i);
+        if (otro.getId().equals(propio.getId())) origen = opcion(propio,orden.indexOf(propio.getId())+1);
+        else if (disponible(otro,ahora) && !otro.getCliente().getId().equals(cliente)
+            && compatible(propio,otro) && plus.clienteVigente(otro.getCliente().getId())) {
+          destinos.add(opcion(otro,orden.indexOf(otro.getId())+1));
+        }
+      }
+      if (origen != null && !destinos.isEmpty()) grupos.add(new Grupo(origen,destinos));
+    }
+    return grupos;
+  }
+
+  private boolean disponible(Turno t, LocalDateTime ahora) {
+    return t.getCliente()!=null && t.getEstado()==EstadoTurno.EN_ESPERA && t.getLlegadaEn()==null
+        && t.cambios()==0 && t.disponibleParaLlamado(ahora);
+  }
+
+  private boolean compatible(Turno a, Turno b) {
+    return a.getServicio().getId().equals(b.getServicio().getId()) && a.duracion()==b.duracion();
   }
 
   @Transactional
@@ -114,7 +154,7 @@ public class IntercambioService {
         || a.getLlegadaEn() != null
         || b.getLlegadaEn() != null)
       throw error("Solo se intercambian turnos remotos en espera, antes de confirmar llegada");
-    if (!a.getServicio().getId().equals(b.getServicio().getId()) || a.duracion() != b.duracion())
+    if (!compatible(a,b))
       throw error("Los turnos deben tener el mismo servicio y duración");
     if (!a.disponibleParaLlamado(PlusService.ahora()) || !b.disponibleParaLlamado(PlusService.ahora()))
       throw error("No puedes intercambiar un turno durante su traslado protegido");

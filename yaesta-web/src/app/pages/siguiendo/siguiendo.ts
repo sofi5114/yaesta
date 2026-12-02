@@ -1,3 +1,4 @@
+import { EnlacesLocales } from '../../shared/enlace-local';
 import { VistaCabecera } from '../../shared/vista-cabecera';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -10,8 +11,8 @@ import { Pagina } from '../../models/servicio';
   template: ` <main class="siguiendo">
     <a routerLink="/">← Explorar negocios</a>
     <app-vista-cabecera
-      titulo="Mis negocios"
-      etiqueta="CERCA DE TUS FAVORITOS"
+      titulo="Negocios que sigo"
+      etiqueta="NOVEDADES"
       descripcion="Las novedades de los locales que eliges seguir. Seguir un negocio es gratis."
       [foto]="0"
     />
@@ -28,16 +29,16 @@ import { Pagina } from '../../models/servicio';
         @for (n of resultado()?.contenido ?? []; track n.id) {
           <article>
             <span class="tipo">NOVEDAD DEL LOCAL</span
-            ><a class="nombre" [routerLink]="['/negocios', n.negocioId]">{{ n.negocio }}</a>
+            ><a class="nombre" [routerLink]="enlaces.ruta(n.negocioId)">{{ n.negocio }}</a>
             <h2>{{ n.titulo }}</h2>
             <p>{{ n.mensaje }}</p>
             <small>Disponible hasta {{ n.venceEn | date: 'dd/MM/yyyy HH:mm' }}</small
-            ><a class="boton" [routerLink]="['/negocios', n.negocioId]">Ver local ↗</a>
+            ><a class="boton" [routerLink]="enlaces.ruta(n.negocioId)">Ver local ↗</a>
           </article>
         } @empty {
           <section class="estado">
             <span class="reloj" aria-hidden="true">◷</span>
-            <h2>Tus próximos favoritos empiezan aquí</h2>
+            <h2>Aún no hay novedades para mostrar</h2>
             <p>
               Abre la ficha de un local y pulsa «Seguir negocio» cuando tenga su canal habilitado.
               Aquí verás sus publicaciones vigentes.
@@ -119,7 +120,7 @@ import { Pagina } from '../../models/servicio';
       }
       article small {
         display: block;
-        color: #887263;
+        color: #725f51;
       }
       .boton,
       button {
@@ -170,6 +171,7 @@ import { Pagina } from '../../models/servicio';
   ],
 })
 export class Siguiendo {
+  readonly enlaces = inject(EnlacesLocales);
   private api = inject(PlusService);
   readonly resultado = signal<Pagina<Novedad> | null>(null);
   readonly error = signal('');

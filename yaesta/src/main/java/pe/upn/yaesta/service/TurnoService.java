@@ -27,6 +27,7 @@ public class TurnoService {
   private static final List<EstadoTurno> EN_ATENCION =
       List.of(EstadoTurno.LLAMADO, EstadoTurno.ATENDIENDO);
 
+  private final AgendaService agenda;
   private final TurnoRepository turnos;
   private final NegocioRepository negocios;
   private final ServicioRepository servicios;
@@ -41,6 +42,10 @@ public class TurnoService {
     var pedido = crearPagina(pagina, tamano, Sort.by("id").descending());
 
     return Pagina.de(turnos.findByClienteId(clienteId, pedido).map(this::resumir));
+  }
+
+  public List<TurnoResumen> activos(Long clienteId) {
+    return turnos.findByClienteIdAndEstadoInOrderByIdDesc(clienteId, ACTIVOS).stream().map(this::resumir).toList();
   }
 
   public TurnoResumen miTurno(Long clienteId, Long turnoId) {
@@ -352,9 +357,11 @@ public class TurnoService {
   }
 
   private void comprobarRecepcion(Negocio negocio) {
+    if (!agenda.colaEnHorario(negocio.getId(), ahora().toLocalTime()))
+      throw conflicto("La cola de hoy está cerrada. Puedes reservar para otro día.");
     if (turnos.colaOrdenada(negocio.getId(),ACTIVOS).size() >= 100)
       throw conflicto("El negocio alcanzó el límite de 100 turnos activos; consulta otra alternativa");
-    if (!negocio.isAceptaTurnos()) {
+    if (!negocio.getPublicado() || !negocio.isAceptaTurnos()) {
       throw conflicto("El negocio no está recibiendo nuevos turnos");
     }
   }
@@ -394,7 +401,7 @@ public class TurnoService {
 
   record Plan(java.util.Map<Long,Long> esperas, java.util.List<Long> orden) {}
 
-  private Plan planificar(List<Turno> activos, LocalDateTime fecha) {
+  Plan planificar(List<Turno> activos, LocalDateTime fecha) {
     var esperas = new java.util.HashMap<Long,Long>();
     var orden = new java.util.ArrayList<Long>();
     LocalDateTime libre = fecha;

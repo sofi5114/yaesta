@@ -30,8 +30,8 @@ public class PlusService {
   @Value("${yaesta.plus.precio-cliente:9.90}")
   private java.math.BigDecimal precioCliente;
 
-  @Value("${yaesta.plus.precio-negocio:}")
-  private String precioNegocio;
+  @Value("${yaesta.plus.precio-negocio:9.90}")
+  private java.math.BigDecimal precioNegocio;
 
   public record Planes(
       java.math.BigDecimal clienteMensual,
@@ -41,9 +41,7 @@ public class PlusService {
       boolean saldoHabilitado) {}
 
   public Planes planes() {
-    java.math.BigDecimal negocio =
-        precioNegocio.isBlank() ? null : new java.math.BigDecimal(precioNegocio);
-    return new Planes(precioCliente, negocio, "PEN", false, false);
+    return new Planes(precioCliente, precioNegocio, "PEN", false, false);
   }
 
   public static LocalDateTime ahora() {
@@ -108,6 +106,10 @@ public class PlusService {
     bloquearTitular(usuarioId, negocioId);
     membresias.findByClave(clave(usuarioId, negocioId)).ifPresent(m -> m.cancelar(ahora()));
     return estado(usuarioId, negocioId);
+  }
+
+  public boolean clienteVigente(Long id) {
+    return membresias.findByClave("CLIENTE:" + id).filter(m -> m.vigente(ahora())).isPresent();
   }
 
   public void exigirClientePlus(Long id) {
@@ -185,7 +187,7 @@ public class PlusService {
   }
 
   public Pagina<Novedad> publicaciones(Long id, int pagina) {
-    negocioService.buscarPorId(id);
+    negocioService.buscar(id);
     if (membresias.findByClave("NEGOCIO:" + id).filter(m -> m.vigente(ahora())).isEmpty())
       return Pagina.de(
           org.springframework.data.domain.Page.<Novedad>empty(

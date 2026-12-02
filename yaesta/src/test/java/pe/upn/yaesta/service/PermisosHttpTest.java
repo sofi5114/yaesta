@@ -30,6 +30,7 @@ class PermisosHttpTest {
   @Autowired pe.upn.yaesta.repository.NegocioRepository negocios;
   @Autowired pe.upn.yaesta.repository.ServicioRepository servicios;
   @Autowired pe.upn.yaesta.repository.MembresiaRepository membresias;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate db;
   @Autowired TurnoService cola;
   @Autowired IntercambioService intercambios;
   HttpClient cliente = HttpClient.newHttpClient();
@@ -42,6 +43,28 @@ class PermisosHttpTest {
     return cliente.send(
         b.method(metodo, HttpRequest.BodyPublishers.ofString(body)).build(),
         HttpResponse.BodyHandlers.ofString());
+  }
+
+  @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+  @Test
+  void cadaCuentaSoloRecibeTokenDesdeSuPortal() throws Exception {
+    for (Rol rol : Rol.values()) {
+      var correo = UUID.randomUUID()+"@example.org";
+      usuarios.save(new Usuario("Prueba de acceso", correo, encoder.encode("Demo#1234"), rol));
+      var body = "{\"correo\":\""+correo+"\",\"clave\":\"Demo#1234\"}";
+      for (var portal : Rol.values()) {
+        var url = portal == Rol.CLIENTE ? "/api/auth/login" : "/api/auth/negocios/login";
+        var respuesta = pedir("POST",url,null,body);
+        if (portal == rol) {
+          assertThat(respuesta.statusCode()).isEqualTo(200);
+          assertThat(respuesta.body()).contains("\"token\"");
+        } else {
+          assertThat(respuesta.statusCode()).isEqualTo(403);
+          assertThat(respuesta.body()).doesNotContain("\"token\"");
+        }
+      }
+    }
   }
 
   String token(Rol rol) {
@@ -71,6 +94,8 @@ class PermisosHttpTest {
                   .setParameter("prop", owner.getId())
                   .executeUpdate();
               var n = negocios.findByPropietarioIdOrderByNombreAscIdAsc(owner.getId()).getFirst();
+              db.execute("CREATE TABLE IF NOT EXISTS agenda_local(negocio_id bigint primary key, apertura time(6),cierre time(6),promo_hasta date)");
+              db.update("INSERT INTO agenda_local VALUES(?, '00:00', '23:59:59.999999', CURRENT_DATE)", n.getId());
               var servicio =
                   servicios.save(
                       new Servicio(n, "Corte", new java.math.BigDecimal("30.00"), 20, null));

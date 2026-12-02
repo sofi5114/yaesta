@@ -1,17 +1,17 @@
 <main class="panel">
-  <a class="volver" routerLink="/">← Volver a negocios</a>
+  <a class="volver" routerLink="/tablero" [queryParams]="{sede:negocio()?.id}">← Volver al tablero</a>
 
   <app-vista-cabecera
     [titulo]="negocio()?.nombre ?? 'Tu negocio'"
     etiqueta="TU NEGOCIO, A TU RITMO"
     descripcion="Organiza la atención y acompaña a tus clientes desde que toman un turno hasta que los atiendes."
-    [foto]="fotoCategoria(negocio()?.categoria ?? 'Barbería')"
+    [imagen]="negocio()?.foto" [foto]="fotoCategoria(negocio()?.categoria ?? 'Barbería')"
   />
 
   @if (!auth.usuario()) {
     <section class="mensaje">
       <p>Inicia sesión con tu cuenta de negocio.</p>
-      <a routerLink="/login">Ingresar →</a>
+      <a routerLink="/portal-negocios">Ingresar →</a>
     </section>
   } @else if (auth.usuario()?.rol !== 'NEGOCIO') {
     <p class="mensaje">Esta pantalla es para propietarios de negocios.</p>
@@ -226,11 +226,11 @@
                   <details>
                     <summary>Cancelar por un imprevisto del negocio</summary>
                     <label
-                      >Motivo<input type="text" maxlength="240" [(ngModel)]="motivoCancelacion"
+                      >Motivo<input type="text" maxlength="240" [(ngModel)]="datosTurno(turno.id).motivo"
                     /></label>
-                    <p>El cliente perderá su lugar y podrá consultar el motivo en el historial.</p>
+                    <p>{{ turno.nombreCliente }} · {{ turno.servicio }}. El cliente perderá su lugar y podrá consultar el motivo en el historial.</p>
                     <button
-                      [disabled]="procesando() || cargando() || !motivoCancelacion.trim()"
+                      [disabled]="procesando() || cargando() || !datosTurno(turno.id).motivo.trim()"
                       (click)="cancelarDelNegocio(turno)"
                     >
                       Confirmar cancelación
@@ -250,14 +250,12 @@
                 }
 
                 @if (turno.estado === 'LLAMADO' && turno.llegadaEn) {
-                  <button
-                    class="principal"
-                    type="button"
-                    [disabled]="procesando() || cargando()"
-                    (click)="gestionar(turno, 'inicio')"
-                  >
-                    Iniciar atención
-                  </button>
+                  <details>
+                    <summary>Iniciar atención</summary>
+                    <p>{{ turno.nombreCliente }} · {{ turno.servicio }}</p>
+                    <button type="button" class="principal" [disabled]="procesando() || cargando()"
+                      (click)="gestionar(turno, 'inicio')">Confirmar: iniciar atención</button>
+                  </details>
                 }
 
                 @if (turno.estado === 'ATENDIENDO') {
@@ -266,7 +264,7 @@
                       type="number"
                       min="1"
                       max="240"
-                      [(ngModel)]="minutosRestantes"
+                      [(ngModel)]="datosTurno(turno.id).minutos"
                   /></label>
                   <button
                     type="button"
@@ -275,14 +273,12 @@
                   >
                     Actualizar demora
                   </button>
-                  <button
-                    class="principal"
-                    type="button"
-                    [disabled]="procesando() || cargando()"
-                    (click)="gestionar(turno, 'finalizacion')"
-                  >
-                    Finalizar atención
-                  </button>
+                  <details>
+                    <summary>Finalizar atención</summary>
+                    <p>{{ turno.nombreCliente }} · {{ turno.servicio }}</p>
+                    <button type="button" class="principal" [disabled]="procesando() || cargando()"
+                      (click)="gestionar(turno, 'finalizacion')">Confirmar: finalizar atención</button>
+                  </details>
                 }
 
                 @if (turno.estado === 'LLAMADO' && !turno.llegadaEn) {

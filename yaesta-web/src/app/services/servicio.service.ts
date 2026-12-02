@@ -19,6 +19,7 @@ export class ServicioService {
       `/api/negocios/${negocioId}/servicios`, { params: { pagina, tamano: 10 } }
     ).pipe(map(respuesta => respuesta.data));
   }
+  buscar(local:number,id:number){return this.http.get<Respuesta<Servicio>>('/api/negocios/'+local+'/servicios/'+id).pipe(map(r=>r.data));}
   crear(negocioId: number, datos: ServicioRequest) {
     return this.http.post<Respuesta<Servicio>>(
       `/api/negocios/${negocioId}/servicios`, datos

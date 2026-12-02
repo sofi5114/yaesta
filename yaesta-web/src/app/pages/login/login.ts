@@ -1,3 +1,4 @@
+import { retornoCliente } from '../../shared/retorno-cliente';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,6 +17,8 @@ export class Login {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
 
+  readonly negocio = this.ruta.snapshot.data['negocio'] === true;
+  get volver() { return retornoCliente(this.ruta.snapshot.queryParamMap.get('volver')); }
   correo = '';
   clave = '';
 
@@ -30,16 +33,13 @@ export class Login {
     this.enviando.set(true);
     this.error.set('');
 
-    this.auth.ingresar(this.correo, this.clave).subscribe({
+    this.auth.ingresar(this.correo, this.clave, this.negocio ? 'NEGOCIO' : 'CLIENTE').subscribe({
       next: () => {
         this.clave = '';
         this.enviando.set(false);
-        const volver = this.ruta.snapshot.queryParamMap.get('volver') ?? '/';
-        const interna =
-          /^\/(?:$|turnos$|calendario$|perfil$|plus$|siguiendo$|negocios\/[1-9]\d*$|panel-negocio\/[1-9]\d*$|servicios-negocio\/[1-9]\d*$)/.test(
-            volver,
-          );
-        void this.router.navigateByUrl(interna ? volver : '/');
+        const volver=this.ruta.snapshot.queryParamMap.get('volver') ?? '';
+        const destinoNegocio = /^\/(?:tablero|panel-negocio\/[1-9]\d*|servicios-negocio\/[1-9]\d*)$/.test(volver) ? volver : '/tablero';
+        void this.router.navigateByUrl(this.negocio ? destinoNegocio : this.volver, {replaceUrl: true});
       },
       error: (respuesta: HttpErrorResponse) => {
         this.enviando.set(false);
@@ -48,6 +48,7 @@ export class Login {
         this.error.set(
           respuesta.status === 0 || respuesta.status >= 500
             ? 'No pudimos conectar con el servidor. Intenta nuevamente.'
+            : respuesta.status === 403 ? (this.negocio ? 'Esta cuenta es de cliente. Entra desde Clientes.' : 'Esta cuenta es de propietario. Entra desde Portal de negocios.')
             : 'No pudimos iniciar sesión. Revisa tu correo y contraseña.',
         );
       },

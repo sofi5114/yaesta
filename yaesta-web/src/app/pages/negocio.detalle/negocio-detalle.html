@@ -12,21 +12,20 @@
     </section>
   } @else {
     @if (negocio(); as negocio) {
+      @if(auth.usuario()?.rol==='NEGOCIO'){<p><strong>Vista previa del cliente</strong> · <a routerLink="/tablero" [queryParams]="{sede:negocio.id}">Volver al tablero</a></p>}
       <app-vista-cabecera
         [titulo]="negocio.nombre"
         [etiqueta]="negocio.categoria"
         [descripcion]="
-          negocio.distrito +
-          ' · Atención por orden de turnos. Elige tu servicio y consulta tu lugar en la cola.'
+          (negocio.direccion || '') + ' · ' + negocio.distrito + (negocio.contacto ? ' · ' + negocio.contacto : '')
         "
-        [foto]="fotoCategoria(negocio.categoria)"
+        [imagen]="negocio.foto" [foto]="fotoCategoria(negocio.categoria)"
       />
 
-      <app-canal [negocioId]="negocio.id" />
       <div class="distribucion">
         <section class="servicios" aria-labelledby="titulo-servicios">
           <div class="titulo">
-            <h2 id="titulo-servicios">Elige tu servicio</h2>
+            <h2 id="titulo-servicios">{{ tituloServicios(negocio.categoria) }}</h2>
             <span>{{ resultado()?.totalElementos }} disponibles</span>
           </div>
 
@@ -52,7 +51,7 @@
                     name="servicio"
                     [value]="servicio.id"
                     [checked]="seleccionado()?.id === servicio.id"
-                    (change)="seleccionado.set(servicio)"
+                    (change)="elegir(servicio)"
                   />
                 </div>
               </label>
@@ -92,7 +91,7 @@
 
         <aside class="resumen">
           <span class="etiqueta">TU ELECCIÓN</span>
-          <h2>Un momento para ti</h2>
+          <h2>Tu servicio</h2>
 
           @if (seleccionado(); as servicio) {
             <h3>{{ servicio.nombre }}</h3>
@@ -112,6 +111,16 @@
             <p>Selecciona un servicio para ver su resumen.</p>
           }
 
+          <nav class="acciones-ficha" aria-label="Modalidad de atención">
+            <button type="button" (click)="reserva.focus()">Reservar para otro día</button>
+            <button type="button" (click)="cola.focus()">{{ agenda.enHorarioCola() && negocio.aceptaTurnos ? 'Entrar a la cola de hoy' : 'Consultar cola de hoy' }}</button>
+          </nav>
+          <div #reserva id="reserva" tabindex="-1">
+          <app-agenda-local #agenda [local]="negocio.id" [servicio]="seleccionado()?.id"
+            [fechaInicial]="fechaInicial" [horaInicial]="horaInicial" [volver]="retorno('reserva')"
+            (preferencia)="cambiarFechaHora($event)">
+          <section #cola id="cola" tabindex="-1" class="seccion-cola">
+          <h2>Cola de hoy</h2>
           <p class="aclaracion">
             La duración del servicio es distinta del tiempo de espera en la cola.
           </p>
@@ -131,13 +140,17 @@
                 <p>Tiempo de espera por actualizar.</p>
               }
             </div>
+          } @else if (!agenda.horario() || !agenda.enHorarioCola() || !negocio.aceptaTurnos) {
+            <p role="status">{{ !agenda.horario() ? 'El horario de la cola aún no está disponible.' : 'La cola de hoy está cerrada.' }}</p>
+            @if(agenda.horario(); as h){<p>Horario de la sede: {{h.apertura.slice(0,5)}} a {{h.cierre.slice(0,5)}} (hora de Perú).</p>}
+            <button type="button" (click)="reserva.focus()">Reservar para otro día</button>
           } @else if (!auth.usuario()) {
             <a
               class="boton-turno"
               routerLink="/login"
-              [queryParams]="{ volver: '/negocios/' + negocio.id }"
+              [queryParams]="{ volver: retorno('cola') }"
             >
-              Iniciar sesión para sacar turno
+              Iniciar sesión para entrar a la cola
             </a>
           } @else if (auth.usuario()?.rol === 'CLIENTE') {
             <button
@@ -146,7 +159,7 @@
               [disabled]="!seleccionado() || solicitando()"
               (click)="sacarTurno()"
             >
-              {{ solicitando() ? 'Registrando…' : 'Sacar turno →' }}
+              {{ solicitando() ? 'Registrando…' : 'Entrar a la cola ahora →' }}
             </button>
           } @else {
             <p>Para sacar turno necesitas una cuenta de cliente.</p>
@@ -155,8 +168,12 @@
           @if (errorTurno()) {
             <p class="error-turno" role="alert">{{ errorTurno() }}</p>
           }
+          </section>
+          </app-agenda-local>
+          </div>
         </aside>
       </div>
+      <app-canal [negocioId]="negocio.id" />
     }
   }
 </div>

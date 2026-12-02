@@ -194,3 +194,5 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.proxima{padding:1.25rem;border-radius:16px;background:#e5f2ec;color:#204a3c;margin:1rem 0}.proxima h2{margin-top:0}.agenda-detalles{margin:1rem 0}.agenda-detalles>summary{padding:1rem;background:#f3f5ef;cursor:pointer;font-weight:700}

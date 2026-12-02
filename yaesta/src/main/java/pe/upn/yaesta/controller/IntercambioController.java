@@ -24,6 +24,11 @@ public class IntercambioController {
     return Jsend.success(servicio.listar(id));
   }
 
+  @GetMapping("/elegibles")
+  public Jsend<List<IntercambioService.Grupo>> elegibles(@AuthenticationPrincipal Long id) {
+    return Jsend.success(servicio.elegibles(id));
+  }
+
   @PostMapping
   public Jsend<IntercambioService.Resumen> proponer(
       @AuthenticationPrincipal Long id, @Valid @RequestBody Propuesta r) {

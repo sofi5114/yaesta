@@ -1,10 +1,10 @@
 <main class="panel">
-  <a class="volver" [routerLink]="['/panel-negocio', id]">← Volver a la cola</a>
+  <a class="volver" routerLink="/tablero" [queryParams]="{sede:id}">← Volver al tablero</a>
   <app-vista-cabecera
     [titulo]="negocio()?.nombre ?? 'Tu negocio'"
     etiqueta="LO QUE TU NEGOCIO OFRECE"
-    descripcion="Presenta tus servicios con claridad: precio, duración y próximas visitas sugeridas."
-    [foto]="fotoCategoria(negocio()?.categoria ?? 'Barbería')"
+    descripcion="Gestiona los servicios, productos y citas de esta sede."
+    [imagen]="negocio()?.foto" [foto]="fotoCategoria(negocio()?.categoria ?? 'Barbería')"
   />
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -16,6 +16,12 @@
     <p role="status">Cargando servicios…</p>
   }
   @if (negocio()) {
+    <nav aria-label="Tareas de la sede" class="tareas">
+      @for (t of tareas; track t.id) {
+        <a [routerLink]="[]" [queryParams]="{seccion:t.id}" [attr.aria-current]="tarea() === t.id ? 'page' : null">{{ t.nombre }}</a>
+      }
+    </nav>
+    @if(tarea() === 'servicios'){
     <section class="configuracion">
       <div>
         <h2>{{ editarId() === null ? 'Nuevo servicio' : 'Editar servicio' }}</h2>
@@ -152,5 +158,7 @@
         }
       }
     </section>
+  }
+  <app-agenda-local [hidden]="tarea() === 'servicios'" [local]="id" [gestion]="true" [seccion]="tarea()" />
   }
 </main>

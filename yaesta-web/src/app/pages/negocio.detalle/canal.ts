@@ -1,4 +1,5 @@
-import { Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { forkJoin, of, Subscription } from 'rxjs';
+import { Component, Input, OnDestroy, OnChanges, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -8,10 +9,17 @@ import { Pagina } from '../../models/servicio';
   selector: 'app-canal',
   imports: [DatePipe, RouterLink],
   template: `
-    @if (estado(); as e) {
-      @if (e.activa || e.siguiendo) {
+
         <section class="canal">
           <h2>Novedades del negocio</h2>
+          @if (cargando()) {
+            <p role="status">Cargando novedades…</p>
+          } @else if (falloCarga()) {
+            <p role="alert">No pudimos cargar las novedades.</p>
+            <button type="button" (click)="cargar()">Reintentar</button>
+          } @else {
+          @if (estado(); as e) {
+          @if (e.activa || e.siguiendo) {
           <p>Seguir este negocio es gratis.</p>
           @if (error()) {
             <p role="alert">{{ error() }}</p>
@@ -36,16 +44,17 @@ import { Pagina } from '../../models/servicio';
               <button [disabled]="ocupado()" (click)="seguir(true)">Seguir negocio gratis</button>
             }
           }
+          }
+          }
           @for (p of publicaciones()?.contenido ?? []; track p.id) {
             <article>
               <h3>{{ p.titulo }}</h3>
               <p>{{ p.mensaje }}</p>
               <small>Hasta {{ p.venceEn | date: 'dd/MM/yyyy HH:mm' }}</small>
             </article>
+          } @empty { <p>Todavía no hay publicaciones.</p> }
           }
         </section>
-      }
-    }
   `,
   styles: [
     `
@@ -78,7 +87,7 @@ import { Pagina } from '../../models/servicio';
     `,
   ],
 })
-export class Canal implements OnChanges {
+export class Canal implements OnChanges, OnDestroy {
   @Input({ required: true }) negocioId!: number;
   readonly auth = inject(AuthService);
   private api = inject(PlusService);
@@ -86,12 +95,32 @@ export class Canal implements OnChanges {
   readonly publicaciones = signal<Pagina<Novedad> | null>(null);
   readonly error = signal('');
   readonly ocupado = signal(false);
-  ngOnChanges() {
-    if (!this.auth.usuario()) return;
-    this.api.estado(this.negocioId).subscribe({ next: (e) => this.estado.set(e), error: () => {} });
-    this.api
-      .get<Pagina<Novedad>>(`/api/plus/negocios/${this.negocioId}/publicaciones`)
-      .subscribe({ next: (p) => this.publicaciones.set(p), error: () => {} });
+  readonly cargando = signal(false);
+  readonly falloCarga = signal(false);
+  private consulta?: Subscription;
+
+  ngOnChanges() { this.cargar(); }
+  ngOnDestroy() { this.consulta?.unsubscribe(); }
+
+  cargar() {
+    this.consulta?.unsubscribe();
+    this.cargando.set(true);
+    this.falloCarga.set(false);
+    this.error.set('');
+    this.consulta = forkJoin({
+      estado: this.auth.usuario() ? this.api.estado(this.negocioId) : of(null),
+      publicaciones: this.api.get<Pagina<Novedad>>('/api/plus/negocios/' + this.negocioId + '/publicaciones')
+    }).subscribe({
+      next: datos => {
+        this.estado.set(datos.estado);
+        this.publicaciones.set(datos.publicaciones);
+        this.cargando.set(false);
+      },
+      error: () => {
+        this.falloCarga.set(true);
+        this.cargando.set(false);
+      }
+    });
   }
   seguir(valor: boolean) {
     if (this.ocupado()) return;

@@ -21,6 +21,7 @@ import pe.upn.yaesta.repository.*;
 @Transactional
 class FlujosTest {
   @Autowired EntityManager em;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate db;
   @Autowired TurnoService cola;
   @Autowired PlusService plus;
   @Autowired IntercambioService cambios;
@@ -46,6 +47,36 @@ class FlujosTest {
     servicio = servicios.save(new Servicio(negocio, "Corte", new BigDecimal("30.00"), 20, null));
     otroServicio = servicios.save(new Servicio(otro, "Corte", new BigDecimal("30.00"), 20, null));
     em.flush();
+    db.execute("CREATE TABLE IF NOT EXISTS agenda_local(negocio_id bigint primary key, apertura time(6),cierre time(6),promo_hasta date)");
+    for (var sede : List.of(negocio, otro))
+      db.update("INSERT INTO agenda_local VALUES(?, '00:00', '23:59:59.999999', CURRENT_DATE)", sede.getId());
+  }
+
+  @Autowired AgendaService agenda;
+
+  @Test
+  void laColaAbreALasNueveYCierraALasDiecinueve() {
+    var sede = negocio.getId();
+    db.update("UPDATE agenda_local SET apertura='09:00',cierre='19:00' WHERE negocio_id=?", sede);
+    assertThat(agenda.colaEnHorario(sede, LocalTime.of(8,59))).isFalse();
+    assertThat(agenda.colaEnHorario(sede, LocalTime.of(9,0))).isTrue();
+    assertThat(agenda.colaEnHorario(sede, LocalTime.of(18,59,59))).isTrue();
+    assertThat(agenda.colaEnHorario(sede, LocalTime.of(19,0))).isFalse();
+  }
+
+  @Test
+  void cerrarLaSedeImpideOtroIngresoYConservaElTurnoExistente() {
+    var existente = turno(a);
+    var local = negocio.getId();
+    var inicio = LocalTime.now(ZoneId.of("America/Lima")).getHour() < 12 ? "18:00" : "06:00";
+    db.update("UPDATE agenda_local SET apertura=?,cierre=? WHERE negocio_id=?",
+        inicio, LocalTime.parse(inicio).plusHours(1).toString(), local);
+    assertThatThrownBy(() -> cola.solicitar(local, b.getId(), new TurnoRequest(servicio.getId())))
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+          assertThat(e.getStatusCode().value()).isEqualTo(409);
+          assertThat(e.getReason()).contains("cola de hoy está cerrada");
+        });
+    assertThat(turnos.findById(existente.getId()).orElseThrow().getEstado()).isEqualTo(EstadoTurno.EN_ESPERA);
   }
 
   Negocio crearNegocio(String nombre) {
@@ -91,6 +122,33 @@ class FlujosTest {
     t.registrarLlegada(fecha.plusMinutes(1));
     cola.vencerAusencia(negocio.getId(), t.getId(), fecha.plusHours(1));
     assertThat(t.getEstado()).isEqualTo(EstadoTurno.LLAMADO);
+  }
+
+  @Test
+  void selectorOfreceSoloParesCompatiblesYRetiraPropuestaPendiente() {
+    plus.activarPrueba(a.getId(), null);
+    plus.activarPrueba(c.getId(), null);
+    var primero = turno(a);
+    turno(b);
+    var ultimo = turno(c);
+    var grupos = cambios.elegibles(a.getId());
+    assertThat(grupos).hasSize(1);
+    assertThat(grupos.getFirst().origen().id()).isEqualTo(primero.getId());
+    var opciones = grupos.getFirst().compatibles();
+    assertThat(opciones).hasSize(1);
+    assertThat(opciones.getFirst().id()).isEqualTo(ultimo.getId());
+    assertThat(opciones.getFirst().posicion()).isEqualTo(3);
+    cambios.proponer(a.getId(), primero.getId(), ultimo.getId());
+    assertThat(cambios.elegibles(a.getId())).isEmpty();
+  }
+
+  @Test
+  void activosExcluyeTurnosDeOtroClienteYTurnosCancelados() {
+    var mio = turno(a);
+    turno(b);
+    assertThat(cola.activos(a.getId())).extracting("id").containsExactly(mio.getId());
+    mio.cancelar(PlusService.ahora());
+    assertThat(cola.activos(a.getId())).isEmpty();
   }
 
   @Test

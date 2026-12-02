@@ -1,3 +1,7 @@
+import { EnlacesLocales } from '../../shared/enlace-local';
+import {Resenas} from "./resenas";
+import {ListaCitas,Cita} from '../../shared/agenda-local';
+import {MisTurnos} from '../mis-turnos/mis-turnos';
 import { VistaCabecera } from '../../shared/vista-cabecera';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -10,11 +14,12 @@ import { Recordatorio } from '../../models/recordatorio';
 
 @Component({
   selector: 'app-calendario',
-  imports: [VistaCabecera, DatePipe, RouterLink],
+  imports: [Resenas, ListaCitas, MisTurnos,VistaCabecera, DatePipe, RouterLink],
   templateUrl: './calendario.html',
   styleUrl: './calendario.css',
 })
 export class Calendario {
+  readonly enlaces = inject(EnlacesLocales);
   readonly auth = inject(AuthService);
   private readonly servicio = inject(RecordatorioService);
 
@@ -27,6 +32,7 @@ export class Calendario {
   readonly confirmarId = signal<number | null>(null);
   readonly error = signal('');
 
+  citas=signal<Cita[]>([]);
   readonly semanas = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   readonly titulo = computed(() =>
@@ -61,7 +67,7 @@ export class Calendario {
         fecha: clave,
         cantidad: this.recordatorios().filter(
           (item) => item.fechaProgramada === clave && item.estado !== 'CANCELADO',
-        ).length,
+        ).length + this.citas().filter(c=>c.inicio.slice(0,10)===clave).length,
       };
     });
   });

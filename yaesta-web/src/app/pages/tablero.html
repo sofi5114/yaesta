@@ -1,0 +1,54 @@
+<main class="portal">
+  <aside><a routerLink="/">← Mis locales</a><h2>YAESTÁ Negocios</h2>
+    @if(sede();as n){
+      <label for="sede">Sede</label><select id="sede" (change)="sedeSeleccionada(+$any($event.target).value)">
+        @for(local of locales();track local.id){<option [value]="local.id" [selected]="n.id===local.id">{{local.nombre}}</option>}
+      </select><small>{{n.direccion}}</small>
+      <nav><strong>Tablero</strong><a [routerLink]="['/panel-negocio',n.id]">Cola y atención</a>
+      @for(t of tareas; track t.id){<a [routerLink]="['/servicios-negocio',n.id]" [queryParams]="{seccion:t.id}">{{t.nombre}}</a>}
+      <a routerLink="/">Gestionar sedes</a></nav>
+    }
+  </aside>
+  <section class="principal">
+  @if(sede();as n){
+    <header><div><small>{{n.distrito}} · Trujillo</small><h1>{{n.nombre}}</h1></div>
+      <button type="button" (click)="copiar()">Copiar enlace de esta sede</button><span role="status">{{copia()}}</span>
+      <a class="boton previa" [routerLink]="rutaLocal(n)" [queryParams]="{vista:'previa'}">Ver como cliente ↗</a></header>
+    <div class="barra"><h2>Reservas de la sede</h2><div class="periodos" aria-label="Periodo">
+      @for(d of [1,7,30];track d){<button [attr.aria-pressed]="dias()===d" (click)="dias.set(d); edicion.set(null); diaConsultado.set('')">{{d===1?'Hoy':d+' días'}}</button>}
+    </div></div>
+    @if(datos();as v){@if(informe();as i){
+      <div class="indicadores">
+        @for(item of [['Reservas',v.actividad.reservas.length],['Servicios realizados',i.atendidas],['Productos comprados',i.unidades],['Calificación media',i.promedio]];track item[0]){
+          <article><small>{{item[0]}}</small><b>{{item[1]}}</b></article>}
+      </div>
+      <div class="columnas"><section class="panel"><h2>Reservas por día</h2>
+        <div class="grafico" role="group" [attr.aria-label]="'Reservas por día, total '+v.actividad.reservas.length">
+        @for(b of i.barras;track b.fecha){<button type="button" [attr.aria-label]="b.fecha+' · '+b.total+' reservas'" [attr.aria-pressed]="diaConsultado()===b.fecha" (focus)="diaConsultado.set(b.fecha)" (click)="diaConsultado.set(b.fecha)"><i [style.height.%]="b.altura"></i></button>}</div>
+        <p role="status">@for(b of i.barras; track b.fecha){@if(diaConsultado()===b.fecha){ {{b.fecha}} · {{b.total}} reservas }}</p>
+        <div class="extremos"><small>{{i.barras[0].fecha}}</small><small>{{v.actividad.hoy}}</small></div></section>
+      <section class="panel"><h2>Atención de hoy</h2>
+        @for(item of [['Citas vigentes',v.resumen.citas],['Turnos en espera',v.resumen.espera],['Turnos atendidos',v.resumen.atendidos],['Turnos cancelados',v.resumen.cancelados],['Ausentes',v.resumen.ausentes]];track item[0]){
+          <div class="linea"><span>{{item[0]}}</span><strong>{{item[1]}}</strong></div>}</section></div>
+      <section class="panel"><h2>Próximas citas</h2>
+        @for(c of v.proximas;track c.id){<div class="linea"><strong>{{c.inicio}}</strong><span>{{c.cliente}} · {{c.servicio}} · #{{c.id}}</span></div>}
+        @empty{<p>Esta sede no tiene citas próximas.</p>}</section>
+      <section class="panel"><h2>Historial de reservas</h2><div class="tabla"><table><thead><tr><th>Reserva</th><th>Cliente</th><th>Servicio</th><th>Importe</th><th>Estado</th></tr></thead><tbody>
+        @for(r of v.actividad.reservas;track r.id){<tr class="reserva"><td data-label="Reserva"><strong>#{{r.id}}</strong><small>{{r.inicio.replace('T',' ').slice(0,16)}}</small></td><td data-label="Cliente">{{r.cliente}}</td><td data-label="Servicio">{{r.servicio}}</td><td data-label="Importe">S/ {{r.precio.toFixed(2)}}</td>
+        <td data-label="Estado"><span class="estado" [class.atendida]="r.estado==='Atendida'">{{r.estado}}</span>
+        @if(r.disponible){<button (click)="editar(r.id)">Registrar atención</button>}</td></tr>
+        @if(edicion()===r.id){<tr><td colspan="5"><form (ngSubmit)="atender(r.id)"><p><strong>Registrar atención</strong> · {{r.cliente}} · {{r.servicio}}</p><label>Producto comprado<select name="producto" [(ngModel)]="producto"><option [ngValue]="null">Solo servicio</option>@for(p of v.productos;track p.id){<option [ngValue]="p.id">{{p.nombre}}</option>}</select></label>
+        @if(producto){<label>Cantidad<input name="cantidad" type="number" min="1" max="999" [(ngModel)]="cantidad"></label>}
+        <button [disabled]="guardando() || (producto && !(cantidad>=1 && cantidad<=999))">Confirmar atención</button><button type="button" (click)="edicion.set(null)">Cerrar</button></form></td></tr>}
+        }@empty{<tr><td colspan="5">Sin reservas en este periodo.</td></tr>}</tbody></table></div><p role="status">{{aviso()}}</p></section>
+      <div class="columnas"><section class="panel"><h2>Compras de clientes</h2><div class="lista">
+        @for(c of v.actividad.compras;track c.cita+'-'+c.producto){<div class="linea"><div><strong>{{c.producto}}</strong><small>{{c.cliente}} · #{{c.cita}}</small></div><span>{{c.cantidad}} × S/ {{c.precio.toFixed(2)}}</span></div>}
+        @empty{<p>Sin compras registradas.</p>}</div></section>
+      <section class="panel"><h2>Reseñas de servicios</h2><div class="lista">
+        @for(r of i.opiniones;track r.id){<div class="opinion"><strong>{{r.cliente}}</strong> · <b>{{r.estrellas}}/5 ★</b><small>{{r.servicio}} · #{{r.id}}</small><p>{{r.comentario}}</p></div>}
+        @empty{<p>Aún no hay reseñas en este periodo.</p>}</div></section></div>
+    }}@else{<p role="status">{{respuesta()?.error?'No se pudo cargar el tablero de esta sede.':'Cargando tablero…'}}</p>}
+    <button (click)="revision.set(revision()+1)">Actualizar tablero</button>
+  }@else{<p>{{locales()===undefined?'Cargando sedes…':locales()===null?'No se pudieron cargar tus sedes.':'Aún no tienes sedes.'}}</p>@if(locales()?.length===0){<a routerLink="/" [queryParams]="{crear:1}">Registrar sede</a>}}
+  </section>
+</main>

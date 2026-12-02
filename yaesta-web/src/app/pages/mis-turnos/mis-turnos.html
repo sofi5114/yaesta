@@ -1,12 +1,11 @@
-<main class="pagina">
-  <a class="volver" routerLink="/">← Explorar negocios</a>
-  <app-vista-cabecera
-    titulo="Mis turnos"
-    etiqueta="TU LUGAR, DESDE DONDE ESTÉS"
-    descripcion="Sigue el avance de tu atención y elige otra opción si tus planes cambian. Los tiempos de espera son estimados."
-    [foto]="1"
-  />
-  <div class="titulo titulo-acciones">
+<section class="pagina">
+<button class="acceso-cola" [attr.aria-expanded]="abierta()" (click)="abierta.set(!abierta())">
+  Mi cola de hoy @if(activos().length){ · {{activos().length}} en curso }
+</button>
+@if(error() && !abierta()){<p role="alert">{{error()}}</p>}
+@if(abierta()){
+<label><input type="checkbox" [checked]="historial()" (change)="historial.set(!historial()); confirmarId.set(null)"> Ver historial de turnos</label>
+<div class="titulo titulo-acciones">
     @if (auth.usuario()?.rol === 'CLIENTE') {
       <button type="button" [disabled]="cargando() || cancelando()" (click)="cargar()">
         {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
@@ -31,7 +30,7 @@
     }
 
     <section class="lista" aria-label="Tus turnos">
-      @for (turno of resultado()?.contenido ?? []; track turno.id) {
+      @for (turno of (historial() ? resultado()?.contenido ?? [] : activos()); track turno.id) {
         <article class="turno">
           <div class="encabezado">
             <span class="numero">Turno #{{ turno.id }}</span>
@@ -85,7 +84,7 @@
                 turno; puedes consultar alternativas y beneficios disponibles.
               </p>
             }
-            <app-alternativas [turnoId]="turno.id" (cambiado)="cargar()" />
+            <app-alternativas [turnoId]="turno.id" [sedeActual]="turno.negocio" (cambiado)="cargar()" />
           }
           @if (turno.estado === 'AUSENTE') {
             <p>
@@ -144,7 +143,7 @@
     </section>
 
     @if (resultado(); as datos) {
-      @if (datos.totalPaginas > 1) {
+      @if (historial() && datos.totalPaginas > 1) {
         <nav class="paginacion" aria-label="Páginas de turnos">
           <button
             type="button"
@@ -172,4 +171,5 @@
       manualmente. Los tiempos son estimados.
     </p>
   }
-</main>
+}
+</section>

@@ -14,6 +14,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface NegocioRepository extends JpaRepository<Negocio, Long> {
+Optional<Negocio> findBySlugAndPublicadoTrue(String slug);
+
+List<Negocio> findByPublicadoTrueOrderByIdAsc();
 @Lock(LockModeType.PESSIMISTIC_WRITE)
 @Query("SELECT n FROM Negocio n WHERE n.id = :id")
 Optional<Negocio> bloquearPorId(@Param("id") Long id
